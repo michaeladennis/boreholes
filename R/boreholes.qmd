@@ -1,0 +1,120 @@
+libs 
+
+```{r}
+library(terra)
+library(tidyverse)
+library(rnaturalearth)
+library(sf)
+library(dplyr)
+library(tmap)
+set.seed(222)  
+```
+
+load data
+
+```{r}
+# load rpi raster
+rpi <- rast("/home/michaeladennis/MEDS/EDS-222/boreholes/data/rpi.tif")
+
+
+# A single year to uncomplicate
+rpi_2022 <- rpi$rpi.2022
+```
+
+load borehole data
+
+```{r}
+# load borehole data
+boreholes <- read_csv('/home/michaeladennis/MEDS/EDS-222/boreholes/data/boreholes.csv')
+
+# river data
+rivers <- read.csv('/home/michaeladennis/MEDS/EDS-222/boreholes/data/ken_water_lines_dcw.csv') |>
+  st_as_sf(wkt = "the_geom", crs = 4326)
+rivers_vect <- project(vect(rivers), crs(rpi_2022)) # make vector and match crs
+
+```
+
+```{r}
+# filter to kenya
+# make geometry
+bh_pts <- st_as_sf(boreholes, coords = c("GPS Location (longitude)", "GPS Location (latitude)"), crs = 4326, remove = FALSE)
+
+# use the natural earth package to get a vector of kenya so we can filter boreholes 
+kenya <- ne_countries(country = "Kenya", scale = "medium", returnclass = "sf")
+
+# filter to kenya
+bh_kenya <- st_filter(bh_pts, kenya)
+
+```
+
+crop
+```{r}
+# crop to match extents
+rpi_kenya_2022 <- crop(rpi_2022, bh_kenya)
+rivers_kenya <- crop(rivers_vect, bh_kenya)
+
+```
+
+
+**test plot delete later**
+
+```{r}
+# plot(rpi_2022)
+# plot(rivers_vect)
+# tm_shape(rpi_kenya_2022) +
+#     tm_raster(col.scale = tm_scale("PuBuGn")) +
+# tm_shape(rivers_kenya) +
+#     tm_lines(col = "purple") +
+# tm_shape(bh_kenya) +
+#   tm_circles()
+```
+
+
+make a 7km buffer -> only boreholes that don't have one nearby in a 7 km radius
+
+```{r}
+# get everything in 7km radius (only 156 boreholes left with this radius)
+near_bh <- st_is_within_distance(bh_kenya, dist = 5000)  # meters 
+    ### This is an object w/ a each row as a bh and a list of the indexes of neighbors (maybe?)
+  # 255 boreholes with a distance of 5km
+
+```
+
+```{r}
+
+# filter any that may have overlapping buffers
+solo_bh <- bh_kenya[lengths(near_bh) == 1, ]
+# if there is a point within a borehole's (tbd) km boundary, exclude both 
+
+
+```
+
+
+sample one point within each 7km buffer and find rpi + dist from borehole
+
+```{r}
+# randomly choose one cell in the ring
+# first get isolate the raster inside of the rings so we can pick from there -> mask
+
+buffers <- st_buffer(solo_bh, 7000)
+rpi_rings <- mask(crop(rpi_kenya_2022, vect(buffers)), vect(buffers))
+
+# sample(rpi_rings)
+
+sampled <- st_sample(buffers, size = rep(1, nrow(buffers))) |> 
+  st_as_sf()
+
+sampled_rpi <- terra::extract(rpi_kenya_2022, vect(sampled))
+
+sampled$rpi <- sampled_rpi$rpi.2022
+
+sampled$dist_m <- as.numeric(st_distance(sampled, solo_bh, by_element = TRUE))
+```
+
+```{r}
+ggplot(sampled, aes(x = dist_m, rpi)) + geom_point()
+```
+
+
+
+# normalize RPI with mean within a buffer
