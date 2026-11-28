@@ -15,7 +15,7 @@ This repository contains
 Data can be accessed as follows:
 - [Boreholes](https://www.mwater.co/)
 - [RPI](https://www.sciencedirect.com/science/article/pii/S019005282600060X?fr=RR-2&ref=pdf_download&rr=a4d97cc49d3872d5)
-- Kenya boundaries can be accessed through the [`rnaturalearth` package](https://cran.r-project.org/web/packages/rnaturalearth/vignettes/rnaturalearth.html)
+- Kenya boundaries can be accessed through the [`rnaturalearth`](https://cran.r-project.org/web/packages/rnaturalearth/vignettes/rnaturalearth.html) package
 **add rivers/water table if they end up making the final cut**
 
 ## Authors and current contributors
