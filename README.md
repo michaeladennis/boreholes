@@ -1,5 +1,6 @@
 # Boreholes and grassland productivity
-This repository contains an investiagtion on the relationship between boreholes and rangeland productivity. 
+This repository contains an investiagtion on the relationship between boreholes and rangeland productivity.
+https://michaeladennis.github.io/boreholes/reports/blog-post.html 
 ## Purpose
 Kenyan rangelands are vital to regional ecosystems as well as local livelihoods. Livestock graze the grasslands in different herding patterns, often dictated by resource placement. A key part in this movement is water availability. Boreholes are large wells that provide fresh water to local communitities. Boreholes bring herders and livestock, potentially impacting grassland health. This analysis aims to assess the potential impact of boreholes on the relative productivity of surrounding grasslands. 
 **need sources here**
