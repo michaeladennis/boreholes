@@ -27,6 +27,7 @@ $$
 \end{aligned}
 $$
 This model was selected because of the data availability. RPI and distance to boreholes are both continous. Additionally, true rangeland health likely depends on many geophysical factors that would not fit into the scope of this project, so the analysis hones in on the most important potential predictor.
+
 #### Limitations:
 This model does not account for all possible geophysical factors, like temperature, animal species, population size, ecoregion, etc.
 
@@ -39,3 +40,7 @@ This model does not account for all possible geophysical factors, like temperatu
 
 - [ ] Model estimates are presented with appropriate uncertainty
 - [ ] A hypothesis is tested and the evidence is interpreted
+
+![RPI  vs. distance to borehole](../output/rpi_vs_distance.png)
+
+![RPI relative to buffer mean vs. distance to borehole](../output/rpi_vs_distance_norm.png)

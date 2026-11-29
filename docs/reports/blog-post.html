@@ -119,7 +119,11 @@ window.Quarto = {
 \begin{aligned}
 \text{RPI} = \beta_0 &amp;+ \beta_1 \text{dist} + \varepsilon
 \end{aligned}
-\]</span> This model was selected because of the data availability. RPI and distance to boreholes are both continous. Additionally, true rangeland health likely depends on many geophysical factors that would not fit into the scope of this project, so the analysis hones in on the most important potential predictor. #### Limitations: This model does not account for all possible geophysical factors, like temperature, animal species, population size, ecoregion, etc.</p>
+\]</span> This model was selected because of the data availability. RPI and distance to boreholes are both continous. Additionally, true rangeland health likely depends on many geophysical factors that would not fit into the scope of this project, so the analysis hones in on the most important potential predictor.</p>
+<section id="limitations" class="level4">
+<h4 class="anchored" data-anchor-id="limitations">Limitations:</h4>
+<p>This model does not account for all possible geophysical factors, like temperature, animal species, population size, ecoregion, etc.</p>
+</section>
 </section>
 <section id="inference-35" class="level3">
 <h3 class="anchored" data-anchor-id="inference-35">Inference (35%)</h3>
@@ -131,6 +135,18 @@ window.Quarto = {
 <li><p><label><input type="checkbox">Model estimates are presented with appropriate uncertainty</label></p></li>
 <li><p><label><input type="checkbox">A hypothesis is tested and the evidence is interpreted</label></p></li>
 </ul>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../output/rpi_vs_distance.png" class="img-fluid figure-img"></p>
+<figcaption>RPI vs.&nbsp;distance to borehole</figcaption>
+</figure>
+</div>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="../output/rpi_vs_distance_norm.png" class="img-fluid figure-img"></p>
+<figcaption>RPI relative to buffer mean vs.&nbsp;distance to borehole</figcaption>
+</figure>
+</div>
 </section>
 
 </main>

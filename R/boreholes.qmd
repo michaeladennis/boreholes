@@ -116,7 +116,11 @@ sampled$dist_m <- as.numeric(st_distance(sampled, solo_bh, by_element = TRUE))
 ```
 
 ```{r}
-ggplot(sampled, aes(x = dist_m, rpi)) + geom_point()
+ggplot(sampled, aes(x = dist_m, rpi)) + geom_point() +
+  labs(x = "Distance to borehole (m)", y = "RPI")
+# save fig
+ggsave("/home/michaeladennis/MEDS/EDS-222/boreholes/output/rpi_vs_distance.png", width = 7, height = 5, dpi = 300)
+
 ```
 
 ```{r}
@@ -145,6 +149,8 @@ ggplot(sampled, aes(dist_m / 1000, rpi_demeaned)) +
   geom_point() +
   geom_smooth(method = "lm") +
   labs(x = "Distance to borehole (km)", y = "RPI relative to buffer mean")
+# save figs
+ggsave("/home/michaeladennis/MEDS/EDS-222/boreholes/output/rpi_vs_distance_norm.png", width = 7, height = 5, dpi = 300)
 
 normalized_bh <- lm(rpi_demeaned ~ dist_m, data = sampled)
 summary(normalized_bh)
