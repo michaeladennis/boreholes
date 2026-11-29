@@ -44,6 +44,35 @@ ul.task-list li input[type="checkbox"] {
 <script src="blog-post_files/libs/quarto-diagram/mermaid-init.js"></script>
 <link href="blog-post_files/libs/quarto-diagram/mermaid.css" rel="stylesheet">
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 </head>
 
@@ -86,17 +115,21 @@ ul.task-list li input[type="checkbox"] {
 </section>
 <section id="statistical-model-35" class="level3">
 <h3 class="anchored" data-anchor-id="statistical-model-35">Statistical model (35%)</h3>
-<ul class="task-list">
-<li><label><input type="checkbox">The statistical model is explained conceptually and using formal statistical notation</label></li>
-<li><label><input type="checkbox">The choice of model is justified based on the characteristics of the data and model assumptions Limitations: This model does not account for all possible geophysical factors, like temperature, animal species, population size, ecoregion, etc.</label></li>
-</ul>
+<p>The model for this analysis is a simple linear regression with one continuous predictor. The model attempts to detect if there is a relationship between distance from boreholes to the Relative Productivity Index (RPI). <span class="math display">\[
+\begin{aligned}
+\text{RPI} = \beta_0 &amp;+ \beta_1 \text{dist} + \varepsilon
+\end{aligned}
+\]</span> This model was selected because of the data availability. RPI and distance to boreholes are both continous. Additionally, true rangeland health likely depends on many geophysical factors that would not fit into the scope of this project, so the analysis hones in on the most important potential predictor. #### Limitations: This model does not account for all possible geophysical factors, like temperature, animal species, population size, ecoregion, etc.</p>
 </section>
 <section id="inference-35" class="level3">
 <h3 class="anchored" data-anchor-id="inference-35">Inference (35%)</h3>
-<ul class="task-list">
-<li><label><input type="checkbox">Hypotheses are stated in plain language and with visualizations</label></li>
-<li><label><input type="checkbox">Model estimates are presented with appropriate uncertainty</label></li>
-<li><label><input type="checkbox">A hypothesis is tested and the evidence is interpreted H0: There is no relationship between boreholes and RPI. HA: There is a relationship between boreholes and RPI.</label></li>
+<ul>
+<li><p><label><input type="checkbox">Hypotheses are stated in plain language and with visualizations</label></p></li>
+<li><p>H0: There is no relationship between boreholes and RPI.</p></li>
+<li><p>HA: There is a relationship between boreholes and RPI.</p></li>
+<li><p><strong>include visuals</strong></p></li>
+<li><p><label><input type="checkbox">Model estimates are presented with appropriate uncertainty</label></p></li>
+<li><p><label><input type="checkbox">A hypothesis is tested and the evidence is interpreted</label></p></li>
 </ul>
 </section>
 
