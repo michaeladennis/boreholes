@@ -7,7 +7,7 @@ library(rnaturalearth)
 library(sf)
 library(dplyr)
 library(tmap)
-set.seed(222)  
+set.seed(222)
 ```
 
 load data
@@ -25,26 +25,33 @@ load borehole data
 
 ```{r}
 # load borehole data
-boreholes <- read_csv('/home/michaeladennis/MEDS/EDS-222/boreholes/data/boreholes.csv')
+boreholes <- read_csv(
+  '/home/michaeladennis/MEDS/EDS-222/boreholes/data/boreholes.csv'
+)
 
 # river data
-rivers <- read.csv('/home/michaeladennis/MEDS/EDS-222/boreholes/data/ken_water_lines_dcw.csv') |>
+rivers <- read.csv(
+  '/home/michaeladennis/MEDS/EDS-222/boreholes/data/ken_water_lines_dcw.csv'
+) |>
   st_as_sf(wkt = "the_geom", crs = 4326)
 rivers_vect <- project(vect(rivers), crs(rpi_2022)) # make vector and match crs
-
 ```
 
 ```{r}
 # filter to kenya
 # make geometry
-bh_pts <- st_as_sf(boreholes, coords = c("GPS Location (longitude)", "GPS Location (latitude)"), crs = 4326, remove = FALSE)
+bh_pts <- st_as_sf(
+  boreholes,
+  coords = c("GPS Location (longitude)", "GPS Location (latitude)"),
+  crs = 4326,
+  remove = FALSE
+)
 
-# use the natural earth package to get a vector of kenya so we can filter boreholes 
+# use the natural earth package to get a vector of kenya so we can filter boreholes
 kenya <- ne_countries(country = "Kenya", scale = "medium", returnclass = "sf")
 
 # filter to kenya
 bh_kenya <- st_filter(bh_pts, kenya)
-
 ```
 
 crop
@@ -74,19 +81,16 @@ make a 7km buffer -> only boreholes that don't have one nearby in a 7 km radius
 
 ```{r}
 # get everything in 7km radius (only 156 boreholes left with this radius)
-near_bh <- st_is_within_distance(bh_kenya, dist = 5000)  # meters 
-    ### This is an object w/ a each row as a bh and a list of the indexes of neighbors (maybe?)
-  # 255 boreholes with a distance of 5km
-
+near_bh <- st_is_within_distance(bh_kenya, dist = 7000) # meters
+### This is an object w/ a each row as a bh and a list of the indexes of neighbors (maybe?)
+# 255 boreholes with a distance of 5km
 ```
 
 ```{r}
-
 # filter any that may have overlapping buffers
-solo_bh <- bh_kenya[lengths(near_bh) == 1, ]
-# if there is a point within a borehole's (tbd) km boundary, exclude both 
-
-
+solo_bh <- bh_kenya[lengths(near_bh) == 1, ] |>
+  mutate(bh_id = `Unique ID`)
+# if there is a point within a borehole's (tbd) km boundary, exclude both
 ```
 
 
@@ -101,7 +105,7 @@ rpi_rings <- mask(crop(rpi_kenya_2022, vect(buffers)), vect(buffers))
 
 # sample(rpi_rings)
 
-sampled <- st_sample(buffers, size = rep(1, nrow(buffers))) |> 
+sampled <- st_sample(buffers, size = rep(1, nrow(buffers))) |>
   st_as_sf()
 
 sampled_rpi <- terra::extract(rpi_kenya_2022, vect(sampled))
@@ -115,6 +119,59 @@ sampled$dist_m <- as.numeric(st_distance(sampled, solo_bh, by_element = TRUE))
 ggplot(sampled, aes(x = dist_m, rpi)) + geom_point()
 ```
 
+```{r}
+bh_lm <- lm(rpi ~ dist_m, data = sampled)
+summary(bh_lm)
+```
 
-
+Very unsignificant results
 # normalize RPI with mean within a buffer
+
+```{r}
+# mean RPI of all cells in each buffer
+sampled$rpi_mean <- terra::extract(rpi_kenya_2022, vect(buffers),
+                                   fun = mean, na.rm = TRUE)$rpi.2022
+
+# normalize + distance to own borehole
+sampled <- sampled |>
+  mutate(rpi_demeaned = rpi - rpi_mean,
+         dist_m = as.numeric(st_distance(sampled, solo_bh, by_element = TRUE))) |>
+  drop_na(rpi)
+```
+
+```{r}
+# plot and fit
+ggplot(sampled, aes(dist_m / 1000, rpi_demeaned)) +
+  geom_point() +
+  geom_smooth(method = "lm") +
+  labs(x = "Distance to borehole (km)", y = "RPI relative to buffer mean")
+
+normalized_bh <- lm(rpi_demeaned ~ dist_m, data = sampled)
+summary(normalized_bh)
+```
+
+
+## now try comparing rpi in each individual borehole to account for any potential regional confounders
+
+```{r}
+# make raster of rpi values in the buffers
+cells <- terra::extract(
+  rpi_kenya_2022,
+  vect(buffers),
+  cells = TRUE,
+  xy = TRUE
+) |>
+  rename(rpi = rpi.2022) |>
+  mutate(bh_id = solo_bh$bh_id[ID]) |>
+  drop_na(rpi)
+```
+
+```{r}
+# compute distance to the borehole for each cell
+cells_sf <- st_as_sf(cells, coords = c("x", "y"), crs = crs(rpi_kenya_2022)) |>
+  st_transform(st_crs(solo_bh))
+
+
+```
+
+

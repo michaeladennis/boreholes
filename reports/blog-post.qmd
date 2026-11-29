@@ -20,16 +20,22 @@ add disclaimer detailing that i am not including all confounders, but recommend 
 
 
 ### Statistical model (35%)
-
-- [ ] The statistical model is explained conceptually and using formal statistical notation
-- [ ] The choice of model is justified based on the characteristics of the data and model assumptions
-Limitations:
+The model for this analysis is a simple linear regression with one continuous predictor. The model attempts to detect if there is a relationship between distance from boreholes to the Relative Productivity Index (RPI).
+$$
+\begin{aligned}
+\text{RPI} = \beta_0 &+ \beta_1 \text{dist} + \varepsilon
+\end{aligned}
+$$
+This model was selected because of the data availability. RPI and distance to boreholes are both continous. Additionally, true rangeland health likely depends on many geophysical factors that would not fit into the scope of this project, so the analysis hones in on the most important potential predictor.
+#### Limitations:
 This model does not account for all possible geophysical factors, like temperature, animal species, population size, ecoregion, etc.
 
 ### Inference (35%)
 
 - [ ] Hypotheses are stated in plain language and with visualizations
+- H0: There is no relationship between boreholes and RPI.
+- HA: There is a relationship between boreholes and RPI.
+- **include visuals**
+
 - [ ] Model estimates are presented with appropriate uncertainty
 - [ ] A hypothesis is tested and the evidence is interpreted
-H0: There is no relationship between boreholes and RPI.
-HA: There is a relationship between boreholes and RPI.
