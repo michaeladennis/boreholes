@@ -1,9 +1,9 @@
+project:
+  output-dir: docs
+  execute-dir: project
+  render:
+    - reports/blog-post.qmd
+
 format:
   html:
     embed-resources: true
-    project:
-      output-dir: docs
-      execute-dir: project
-      render:
-        - reports/blog-post.qmd
-
