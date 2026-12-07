@@ -1,21 +1,55 @@
+---
+title: "Boreholes and Rangeland Health in Kenya"
+description: "Investigating the impacts of boreholes on rangeland health using statistical methods"
+date: today
+categories: [Quarto, R, MEDS, Geospatial]
+citation:
+  url: https://michaeladennis.github.io/posts/boreholes/
+image: rangeland_kenya.webp
+draft: false
+code-fold: true
+execute:
+  warning: false
+  message: false
+---
+
+# Boreholes and Rangeland Health in Kenya
+
+![Kenyan rangeland cattle](kenya_livestock.jpg)
+Image from [ILRI](https://www.ilri.org/news/why-kenyan-rangeland-cattle-need-new-methane-emission-factors)
+
+Kenyan rangelands are vital to regional ecosystems as well as local livelihoods (Soto et al. 2024). Livestock graze the grasslands in different herding patterns, often dictated by resource placement. A key part in this movement is water availability. Boreholes are large wells that provide fresh water to local communitities. Boreholes bring herders and livestock, potentially impacting grassland health (Liao et al., 2017). This analysis aims to assess the potential impact of boreholes on the relative productivity of surrounding grasslands. 
+
+
 ### Question and data (15%)
 
 - [ ] The blog post provides context and background for the question
 - [ ] The data are explained using text and figures
-- [ ] The theorized causal relationships are described with a DAG
 
-#### Do boreholes have a relationship with the Relative Productivity Index (RPI)?
-Kenyan rangelands are vital to regional ecosystems as well as local livelihoods. Livestock graze the grasslands in different herding patterns, often dictated by resource placement. A key part in this movement is water availability. Boreholes are large wells that provide fresh water to local communitities. Boreholes bring herders and livestock, potentially impacting grassland health. This analysis aims to assess the potential impact of boreholes on the relative productivity of surrounding grasslands. 
-- add sources
+## Do boreholes have a relationship with the Relative Productivity Index (RPI)?
+
+To investigate this relationship, three datasets are necessary:
+
+1. RPI: The Relative Productivity Index is a unit of measure for rangeland health. It is the ratio of a grid cell's observed annual gross primary productivity (GPP) to its potential productivity. Potential productivity is the 90th percentile of GPP expected for that cell's climate, soils, and topography in that year, estimated with a model trained across Kenyan and northern Tanzanian rangelands (Lomax et al., 2026). A value near 1 means the land is producing about as much as healthy rangeland and lower values mean something beyond biophysical drivers, such as grazing pressure or degradation, is holding productivity back. The data in this analysis comes from the 2026 Lomax et al. paper and can be accessed on [Zenodo.org](https://zenodo.org/records/21339812).
+
+2. Boreholes: Boreholes are wells that have been drilled, typically to increase access to water. Many wells across Africa have been drilled in response to drought and still exist today (Barker, White, and Houston, 1992). 
+
+
 
 The data comes from _insert borehole website_, an open-source borehole collection website, _rpi paper_ investigating rangeland productivity in Kenya, and rnaturalearth package.
 
 DAG:
 ```{mermaid}
 flowchart LR
-  BH(Borehole) --> RPI(RPI)
+  Rain(Rainfall) --> RPI
+  Rain --> BH(Borehole placement)
+  Settle(Settlements / roads) --> BH
+  Settle --> RPI
+  Soil(Soil / land type) --> RPI
+  BH --> Graze(Grazing pressure) --> RPI
+  River(Rivers) --> Graze
 ```
-figure out how to add confounders for waterways and populations and such
+
 add disclaimer detailing that i am not including all confounders, but recommend it for future studies
 
 
@@ -44,3 +78,21 @@ This model does not account for all possible geophysical factors, like temperatu
 ![RPI  vs. distance to borehole](../output/rpi_vs_distance.png)
 
 ![RPI relative to buffer mean vs. distance to borehole](../output/rpi_vs_distance_norm.png)
+
+
+## References
+
+1. Soto, G. E., Wilcox, S. W., Clark, P. E., Fava, F. P., Jensen, N. D., Kahiu, N., Liao, C., Porter, B., Sun, Y., & Barrett, C. B. (2024). Mapping rangeland health indicators in eastern Africa from 2000 to 2022. Earth System Science Data, 16(11), 5375–5404. https://doi.org/10.5194/essd-16-5375-2024
+2. Liao, C., Clark, P. E., DeGloria, S. D., & Barrett, C. B. (2017). Complexity in the spatial utilization of rangelands: Pastoral mobility in the Horn of Africa. Applied Geography, 86, 208–219. https://doi.org/10.1016/j.apgeog.2017.07.003
+3. Lomax, G. A., Powell, T. W. R., Lenton, T. M., & Cunliffe, A. M. (2026). The relative productivity index for assessing local impacts on rangeland condition: Refinement and evaluation. Rangelands, 48(4), 114–129. https://doi.org/10.1016/j.rala.2026.06.001
+4. Barker, R. D., White, C. C., & Houston, J. F. T. (1992). Borehole siting in an African accelerated drought relief project. Geological Society, London, Special Publications, 66(1), 183–201. https://doi.org/10.1144/gsl.sp.1992.066.01.09
+
+
+### Data
+1. Lomax, G., Powell, T., Lenton, T., & Cunliffe, A. M. (2026). Relative productivity index data for Kenya and northern Tanzania V2, 2000-2023. Zenodo. https://doi.org/10.5281/zenodo.21339812
+2. 
+
+
+### Images
+1.  Guest User. (2023, March 23). NRT’s statement regarding the survival international report. Northern Rangelands Trust. https://www.nrt-kenya.org/news-2/2023/3/23/statement-regarding-the-survival-international-report
+2.  Why Kenyan rangeland cattle need new methane emission factors. (2025). International Livestock Research Institute. https://www.ilri.org/news/why-kenyan-rangeland-cattle-need-new-methane-emission-factors
