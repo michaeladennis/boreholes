@@ -4,7 +4,7 @@ description: "Investigating the impacts of boreholes on rangeland health using s
 date: today
 categories: [Quarto, R, MEDS, Geospatial]
 citation:
-  url: https://michaeladennis.github.io/posts/boreholes/
+  url: https://michaeladennis.github.io/boreholes/reports/blog-post.html
 image: rangeland_kenya.webp
 draft: false
 code-fold: true
@@ -32,11 +32,73 @@ To investigate this relationship, three datasets are necessary:
 
 1. RPI: The Relative Productivity Index is a unit of measure for rangeland health. It is the ratio of a grid cell's observed annual gross primary productivity (GPP) to its potential productivity. Potential productivity is the 90th percentile of GPP expected for that cell's climate, soils, and topography in that year, estimated with a model trained across Kenyan and northern Tanzanian rangelands (Lomax et al., 2026). A value near 1 means the land is producing about as much as healthy rangeland and lower values mean something beyond biophysical drivers, such as grazing pressure or degradation, is holding productivity back. The data in this analysis comes from the 2026 Lomax et al. paper and can be accessed on [Zenodo.org](https://zenodo.org/records/21339812).
 
-2. Boreholes: Boreholes are wells that have been drilled, typically to increase access to water. Many wells across Africa have been drilled in response to drought and still exist today (Barker, White, and Houston, 1992). 
+2. Boreholes: Boreholes are wells that have been drilled, typically to increase access to water. Many wells across Africa have been drilled in response to drought and still exist today (Barker, White, and Houston, 1992). Since boreholes are a common access point for fresh water, land degradation is likely. Especially during dry periods, as livestock concentrate around wells (Ayoub, 1998). The data in this analysis comes from [mWater](https://portal.mwater.co/#/entity_views), a data management platform for water, sanitation, and health. 
+
+3. Kenya Boundary: The last data component of this analysis comes from the `rnaturalearth` package. I used this package to access an outline of Kenya to crop the other datasets to a set area. This can be accessed by installing the `rnaturalearth` package and using the function `ne_countries()`.
 
 
+### Initial exploratory analysis
 
-The data comes from _insert borehole website_, an open-source borehole collection website, _rpi paper_ investigating rangeland productivity in Kenya, and rnaturalearth package.
+The data used in this analysis is fairly large, as the RPI raster covers most of Kenya and the borehole data consists of global observations. After loading the necessary packages and data, I first explored to understand the contents of each dataset.
+
+```{r}
+# Load libraries
+library(terra)
+library(tidyverse)
+library(rnaturalearth)
+library(sf)
+library(dplyr)
+library(tmap)
+library(here)
+set.seed(222)
+
+```
+
+```{r}
+# use the natural earth package to get a vector of kenya so we can filter boreholes
+kenya <- ne_countries(country = "Kenya", scale = "medium", returnclass = "sf")
+
+# load rpi raster
+rpi <- rast(here("data", "rpi.tif"))
+
+# load borehole data and add the geometry
+boreholes <- read_csv(here("data", "boreholes.csv")) |> 
+  filter(!is.na(`GPS Location (longitude)`), !is.na(`GPS Location (latitude)`)) |> 
+  st_as_sf(
+  coords = c("GPS Location (longitude)", "GPS Location (latitude)"),
+  crs = 4326,
+  remove = FALSE
+) |> 
+  st_filter(kenya)
+
+
+```
+
+#### RPI:
+
+```{r}
+tm_shape(rpi$rpi.2022) +
+  tm_raster(col.scale = tm_scale_continuous(values = "-brewer.blues"), col.legend = tm_legend(
+      title = "RPI (2022)",
+      position = tm_pos_out("left"))) +
+  tm_basemap("Esri.WorldGrayCanvas") +
+  tm_title(text = "Relative Productivity Index (RPI) (2022)") + 
+  tm_compass(position = tm_pos_in("left", "bottom")) +
+  tm_scalebar(position = tm_pos_in("right", "bottom"))
+
+```
+
+For this visualization I chose to plot only the layer of RPI for 2022 to match the layer I use in the rest of the analysis. I chose 2022 since it is the most recent RPI data available Borehole data is added daily, so using the most recent RPI layer allowed me to align the time frames of RPI and borehole data as close as possible. From this map we are able to tell that RPI is very low across Kenya. 
+
+#### Borehole:
+
+```{r}
+tm_shape(boreholes) +
+  tm_dots(size = 0.25, fill = "darkred") +
+  tm_basemap("Esri.WorldGrayCanvas") +
+  tm_title(text = "Boreholes (2026)")
+
+```
 
 DAG:
 ```{mermaid}
@@ -86,11 +148,13 @@ This model does not account for all possible geophysical factors, like temperatu
 2. Liao, C., Clark, P. E., DeGloria, S. D., & Barrett, C. B. (2017). Complexity in the spatial utilization of rangelands: Pastoral mobility in the Horn of Africa. Applied Geography, 86, 208–219. https://doi.org/10.1016/j.apgeog.2017.07.003
 3. Lomax, G. A., Powell, T. W. R., Lenton, T. M., & Cunliffe, A. M. (2026). The relative productivity index for assessing local impacts on rangeland condition: Refinement and evaluation. Rangelands, 48(4), 114–129. https://doi.org/10.1016/j.rala.2026.06.001
 4. Barker, R. D., White, C. C., & Houston, J. F. T. (1992). Borehole siting in an African accelerated drought relief project. Geological Society, London, Special Publications, 66(1), 183–201. https://doi.org/10.1144/gsl.sp.1992.066.01.09
+5. Ayoub, A. T. (1998). Extent, severity and causative factors of land degradation in the Sudan. Journal of Arid Environments, 38(3), 397–409. https://doi.org/10.1006/jare.1997.0346
 
 
 ### Data
 1. Lomax, G., Powell, T., Lenton, T., & Cunliffe, A. M. (2026). Relative productivity index data for Kenya and northern Tanzania V2, 2000-2023. Zenodo. https://doi.org/10.5281/zenodo.21339812
-2. 
+2. mWater. (n.d.). mWater Portal. Retrieved December 8, 2026, from https://portal.mwater.co/
+3. World map data from natural earth [R package rnaturalearth version 1.0.1]. (2023). R-Project.Org. https://doi.org/https://CRAN.R-project.org/package=rnaturalearth
 
 
 ### Images
