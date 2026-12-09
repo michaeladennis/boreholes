@@ -13,8 +13,6 @@ execute:
   message: false
 ---
 
-# Boreholes and Rangeland Health in Kenya
-
 ![Kenyan rangeland cattle](kenya_livestock.jpg)
 Image from [ILRI](https://www.ilri.org/news/why-kenyan-rangeland-cattle-need-new-methane-emission-factors)
 
@@ -26,18 +24,18 @@ Kenyan rangelands are vital to regional ecosystems as well as local livelihoods 
 - [ ] The blog post provides context and background for the question
 - [ ] The data are explained using text and figures
 
-## Do boreholes have a relationship with the Relative Productivity Index (RPI)?
+# Do boreholes have a relationship with the Relative Productivity Index (RPI)?
 
 To investigate this relationship, three datasets are necessary:
 
-1. RPI: The Relative Productivity Index is a unit of measure for rangeland health. It is the ratio of a grid cell's observed annual gross primary productivity (GPP) to its potential productivity. Potential productivity is the 90th percentile of GPP expected for that cell's climate, soils, and topography in that year, estimated with a model trained across Kenyan and northern Tanzanian rangelands (Lomax et al., 2026). A value near 1 means the land is producing about as much as healthy rangeland and lower values mean something beyond biophysical drivers, such as grazing pressure or degradation, is holding productivity back. The data in this analysis comes from the 2026 Lomax et al. paper and can be accessed on [Zenodo.org](https://zenodo.org/records/21339812).
+1. **RPI**: The Relative Productivity Index is a unit of measure for rangeland health. It is the ratio of a grid cell's observed annual gross primary productivity (GPP) to its potential productivity. Potential productivity is the 90th percentile of GPP expected for that cell's climate, soils, and topography in that year, estimated with a model trained across Kenyan and northern Tanzanian rangelands (Lomax et al., 2026). A value near 1 means the land is producing about as much as healthy rangeland and lower values mean something beyond biophysical drivers, such as grazing pressure or degradation, is holding productivity back. The data in this analysis comes from the 2026 Lomax et al. paper and can be accessed on [Zenodo.org](https://zenodo.org/records/21339812).
 
-2. Boreholes: Boreholes are wells that have been drilled, typically to increase access to water. Many wells across Africa have been drilled in response to drought and still exist today (Barker, White, and Houston, 1992). Since boreholes are a common access point for fresh water, land degradation is likely. Especially during dry periods, as livestock concentrate around wells (Ayoub, 1998). The data in this analysis comes from [mWater](https://portal.mwater.co/#/entity_views), a data management platform for water, sanitation, and health. 
+2. **Boreholes**: Boreholes are wells that have been drilled, typically to increase access to water. Many wells across Africa have been drilled in response to drought and still exist today (Barker, White, and Houston, 1992). Livestock concentrate around wells, which may degrade nearby vegetation. (Ayoub, 1998). The data in this analysis comes from [mWater.co](https://portal.mwater.co/#/entity_views), a data management platform for water, sanitation, and health. 
 
-3. Kenya Boundary: The last data component of this analysis comes from the `rnaturalearth` package. I used this package to access an outline of Kenya to crop the other datasets to a set area. This can be accessed by installing the `rnaturalearth` package and using the function `ne_countries()`.
+3. **Kenya Boundary**: The last data component of this analysis comes from the `rnaturalearth` package. I used this package to access an outline of Kenya to crop the other datasets to a set area. This can be accessed by installing the `rnaturalearth` package and using the function `ne_countries()`.
 
 
-### Initial exploratory analysis
+## Initial exploratory analysis
 
 The data used in this analysis is fairly large, as the RPI raster covers most of Kenya and the borehole data consists of global observations. After loading the necessary packages and data, I first explored to understand the contents of each dataset.
 
@@ -59,24 +57,25 @@ set.seed(222)
 kenya <- ne_countries(country = "Kenya", scale = "medium", returnclass = "sf")
 
 # load rpi raster
-rpi <- rast(here("data", "rpi.tif"))
+rpi <- rast(here("data", "rpi.tif")) 
 
-# load borehole data and add the geometry
+# load borehole data
 boreholes <- read_csv(here("data", "boreholes.csv")) |> 
   filter(!is.na(`GPS Location (longitude)`), !is.na(`GPS Location (latitude)`)) |> 
   st_as_sf(
-  coords = c("GPS Location (longitude)", "GPS Location (latitude)"),
+  coords = c("GPS Location (longitude)", "GPS Location (latitude)"), # add the geometry 
   crs = 4326,
   remove = FALSE
 ) |> 
-  st_filter(kenya)
+  st_filter(kenya) # filter global boreholes to kenya so that we can visualize without encountering a `timeout` error
 
 
 ```
 
-#### RPI:
+### RPI:
 
 ```{r}
+# plot the raw RPI data from just one year
 tm_shape(rpi$rpi.2022) +
   tm_raster(col.scale = tm_scale_continuous(values = "-brewer.blues"), col.legend = tm_legend(
       title = "RPI (2022)",
@@ -88,17 +87,23 @@ tm_shape(rpi$rpi.2022) +
 
 ```
 
-For this visualization I chose to plot only the layer of RPI for 2022 to match the layer I use in the rest of the analysis. I chose 2022 since it is the most recent RPI data available Borehole data is added daily, so using the most recent RPI layer allowed me to align the time frames of RPI and borehole data as close as possible. From this map we are able to tell that RPI is very low across Kenya. 
+For this visualization I chose to plot only the layer of RPI for 2022 to match the layer I use in the rest of the analysis. I chose 2022 since it is the most recent RPI data available Borehole data is added daily, so using the most recent RPI layer allowed me to align the time frames of RPI and borehole data as close as possible. From this map we are able to tell that RPI is in the 0-1 range across Kenya, which aligns with what was mentioned in the Lomax et al. paper. 
 
-#### Borehole:
+### Borehole:
 
 ```{r}
+# plot the boreholes (only in Kenya)
 tm_shape(boreholes) +
   tm_dots(size = 0.25, fill = "darkred") +
   tm_basemap("Esri.WorldGrayCanvas") +
-  tm_title(text = "Boreholes (2026)")
+  tm_title(text = "Water points (2026)")+ 
+  tm_compass(position = tm_pos_in("right", "bottom")) +
+  tm_scalebar(position = tm_pos_in("right", "top"))
+
 
 ```
+
+From this we can see there is a large concentration of boreholes along the western side of Kenya. Boreholes extend nearly across the country.
 
 DAG:
 ```{mermaid}
@@ -112,7 +117,107 @@ flowchart LR
   River(Rivers) --> Graze
 ```
 
-add disclaimer detailing that i am not including all confounders, but recommend it for future studies
+## Data preparation
+
+
+```{r}
+# -------- filter to 2022 --------
+rpi_2022 <- rpi$rpi.2022
+
+# -------- crop to match extents --------
+rpi_kenya_2022 <- crop(rpi_2022, boreholes)
+
+# -------- make a 7km buffer --------
+# -> only boreholes that don't have one nearby in a 7 km radius
+near_bh <- st_is_within_distance(boreholes, dist = 7000) # meters
+
+# filter any that may have overlapping buffers
+solo_bh <- boreholes[lengths(near_bh) == 1, ] |>
+  mutate(bh_id = `Unique ID`) # if there is a point within a borehole's 7 km boundary, exclude both
+
+
+# -------- sample one point within each 7km buffer and find rpi + dist from borehole --------
+# first get isolate the raster inside of the rings so we can pick from there -> mask
+
+buffers <- st_buffer(solo_bh, 7000)
+rpi_rings <- mask(crop(rpi_kenya_2022, vect(buffers)), vect(buffers))
+
+# sample(rpi_rings)
+
+sampled <- st_sample(buffers, size = rep(1, nrow(buffers))) |>
+  st_as_sf()
+
+sampled_rpi <- terra::extract(rpi_kenya_2022, vect(sampled))
+
+sampled$rpi <- sampled_rpi$rpi.2022
+
+sampled$dist_m <- as.numeric(st_distance(sampled, solo_bh, by_element = TRUE))
+
+# -------- normalize RPI with mean within a buffer --------
+# mean RPI of all cells in each buffer
+sampled$rpi_mean <- terra::extract(
+       rpi_kenya_2022,
+       vect(buffers),
+       fun = mean,
+       na.rm = TRUE
+)$rpi.2022
+
+# normalize + distance to own borehole
+sampled <- sampled |>
+       mutate(
+              rpi_demeaned = rpi - rpi_mean,
+              dist_m = as.numeric(st_distance(
+                     sampled,
+                     solo_bh,
+                     by_element = TRUE
+              ))
+       ) |>
+       drop_na(rpi)
+
+
+# -------- comparing rpi in each individual borehole to account for any potential regional confounders --------
+# make raster of rpi values in the buffers
+cells <- terra::extract(
+  rpi_kenya_2022,
+  vect(buffers),
+  cells = TRUE,
+  xy = TRUE
+) |>
+  rename(rpi = rpi.2022) |>
+  mutate(bh_id = solo_bh$bh_id[ID]) |>
+  drop_na(rpi)
+
+# compute distance to the borehole for each cell
+cells_sf <- st_as_sf(cells, coords = c("x", "y"), crs = crs(rpi_kenya_2022)) |>
+  st_transform(st_crs(solo_bh))
+
+bh_for_cell <- solo_bh[cells_sf$ID, ]
+cells_df <- cells_sf |> # make a dataframe
+  mutate(
+    dist_km = as.numeric(st_distance(
+      cells_sf,
+      bh_for_cell,
+      by_element = TRUE
+    )) /
+      1000
+  ) |> # compute dist from cell to center using st_dist and convert to km
+  st_drop_geometry() |>
+  filter(dist_km <= 7) |>
+  mutate(
+    band = cut(dist_km, c(0, 1, 3, 7), include.lowest = TRUE) # make distance bands for comparison
+  )
+
+```
+
+Plot results:
+
+```{r}
+ggplot(sampled, aes(x = dist_m, rpi)) +
+  geom_point() +
+  labs(x = "Distance to borehole (m)", y = "RPI")
+```
+
+
 
 
 ### Statistical model (35%)
@@ -140,6 +245,12 @@ This model does not account for all possible geophysical factors, like temperatu
 ![RPI  vs. distance to borehole](../output/rpi_vs_distance.png)
 
 ![RPI relative to buffer mean vs. distance to borehole](../output/rpi_vs_distance_norm.png)
+
+
+### Limitations
+- using boreholes, watering points, and wells in general rather than just boreholes
+- using rpi.2022 rather than a multi-year mean, as the paper suggests because i want to match borehole data and it was limited once filtering for a buffer
+- did not include all confounders: e.g. accounting for the water table, river/waterway proximity, population
 
 
 ## References
