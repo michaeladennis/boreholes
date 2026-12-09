@@ -117,7 +117,7 @@ sampled$dist_m <- as.numeric(st_distance(sampled, solo_bh, by_element = TRUE))
 ```
 
 
-## plot the results
+## plot the results **need in blog**
 ```{r}
 ggplot(sampled, aes(x = dist_m, rpi)) +
   geom_point() +
@@ -126,7 +126,7 @@ ggplot(sampled, aes(x = dist_m, rpi)) +
 ggsave(here("output", "rpi_vs_distance.png"), width = 7, height = 5, dpi = 300)
 ```
 
-## Fit a model
+## Fit a model - **need in blog**
 ```{r}
 bh_lm <- lm(rpi ~ dist_m, data = sampled)
 summary(bh_lm)
@@ -209,7 +209,7 @@ cells_df <- cells_sf |> # make a dataframe
       1000
   ) |> # compute dist from cell to center using st_dist and convert to km
   st_drop_geometry() |>
-  filter(dist_km <= 3.5) |>
+  filter(dist_km <= 7) |>
   mutate(
     band = cut(dist_km, c(0, 1, 3, 7), include.lowest = TRUE) # make distance bands for comparison
   )
