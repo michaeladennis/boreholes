@@ -60,6 +60,7 @@ library(dplyr)
 library(tmap)
 library(here)
 set.seed(222)
+set_theme(theme_bw())
 
 ```
 
@@ -171,7 +172,7 @@ sampled$dist_m <- as.numeric(st_distance(sampled, solo_bh, by_element = TRUE))
 
 ## Model fit #1
 
-Initially, I conducted a single-predictor linear regression. I plotted and fit the model using `lm()`. The model attempts to detect if there is a relationship between distance from boreholes to the Relative Productivity Index (RPI).
+Initially, I conducted a single-predictor linear regression. I plotted and fit the model using `lm()`. The model attempts to detect if there is a relationship between distance from boreholes to the Relative Productivity Index.
 $$
 \begin{aligned}
 \text{RPI} = \beta_0 &+ \beta_1 \text{dist} + \varepsilon
@@ -180,12 +181,33 @@ $$
 
 This model was primarily selected because RPI and distance to borehole are both continous. Additionally, true rangeland health likely depends on many geophysical factors that would not fit into the scope of this project, so this model attempts to hone in on the predictor of interest while minimizing complications that may arise due to data inaccessibility.
 
+#### Hypotheses
+
+$$
+\begin{aligned}
+H_0 &: \beta_1 = 0 
+\end{aligned}
+$$
+There is no relationship between RPI and distance from borehole.
+$$
+\begin{aligned}
+H_A &: \beta_1 \neq 0
+\end{aligned}
+$$
+There is a relationship between RPI and distance from borehole.
+
 ### Plot and fit
 
 ```{r}
 ggplot(sampled, aes(x = dist_m, rpi)) +
   geom_point() +
   labs(x = "Distance to borehole (m)", y = "RPI")
+```
+
+
+```{r}
+bh_lm <- lm(rpi ~ dist_m, data = sampled)
+summary(bh_lm)
 ```
 
 
