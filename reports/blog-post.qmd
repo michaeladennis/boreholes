@@ -210,10 +210,9 @@ bh_lm <- lm(rpi ~ dist_m, data = sampled)
 summary(bh_lm)
 ```
 
+From the figure and the model summary we can tell that there is virtually no relationship between RPI and distance to borehole (p > 0.05). Although this result is valid, I normalized RPI by taking a mean of the RPI within each buffer to model and plot.
 
-#### Limitations:
-This model does not account for all possible geophysical factors, like temperature, animal species, population size, ecoregion, etc.
-
+##### Normalize
 
 ```{r}
 
@@ -239,6 +238,25 @@ sampled <- sampled |>
        drop_na(rpi)
 
 ```
+
+Plot and fit for the normalized RPI:
+
+```{r}
+ggplot(sampled, aes(dist_m / 1000, rpi_demeaned)) +
+  geom_point() +
+  geom_smooth(method = "lm") +
+  labs(x = "Distance to borehole (km)", y = "RPI relative to buffer mean")
+
+normalized_bh <- lm(rpi_demeaned ~ dist_m, data = sampled)
+summary(normalized_bh)
+```
+
+
+#### Limitations:
+This model does not account for all possible geophysical factors, like temperature, animal species, population size, ecoregion, etc.
+
+
+
 
 
 
