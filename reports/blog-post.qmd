@@ -19,12 +19,9 @@ Image from [ILRI](https://www.ilri.org/news/why-kenyan-rangeland-cattle-need-new
 Kenyan rangelands are vital to regional ecosystems as well as local livelihoods (Soto et al. 2024). Livestock graze the grasslands in different herding patterns, often dictated by resource placement. A key part in this movement is water availability. Boreholes are large wells that provide fresh water to local communitities. Boreholes bring herders and livestock, potentially impacting grassland health (Liao et al., 2017). This analysis aims to assess the potential impact of boreholes on the relative productivity of surrounding grasslands. 
 
 
-### Question and data (15%)
-
-- [ ] The blog post provides context and background for the question
-- [ ] The data are explained using text and figures
-
 # Do boreholes have a relationship with the Relative Productivity Index (RPI)?
+
+## The data
 
 To investigate this relationship, three datasets are necessary:
 
@@ -34,10 +31,24 @@ To investigate this relationship, three datasets are necessary:
 
 3. **Kenya Boundary**: The last data component of this analysis comes from the `rnaturalearth` package. I used this package to access an outline of Kenya to crop the other datasets to a set area. This can be accessed by installing the `rnaturalearth` package and using the function `ne_countries()`.
 
+## What could confuse the relationship?
+
+DAG:
+```{mermaid}
+flowchart LR
+  Rain(Rainfall) --> RPI
+  Rain --> BH(Borehole placement)
+  Settle(Settlements / roads) --> BH
+  Settle --> RPI
+  Soil(Soil / land type) --> RPI
+  BH --> Graze(Grazing pressure) --> RPI
+  River(Rivers) --> Graze
+```
+
 
 ## Initial exploratory analysis
 
-The data used in this analysis is fairly large, as the RPI raster covers most of Kenya and the borehole data consists of global observations. After loading the necessary packages and data, I first explored to understand the contents of each dataset.
+The data used in this analysis is fairly large, as the RPI raster covers most of Kenya and the borehole data contains global observations. After loading the necessary packages and data, I first explored to understand the contents of each dataset.
 
 ```{r}
 # Load libraries
@@ -51,6 +62,10 @@ library(here)
 set.seed(222)
 
 ```
+
+##### Load data and filter boreholes to Kenya
+
+In order to visualize efficiently, it was easiest to load the data and crop to Kenya off the bat. To do this I restored the geometry with `st_as_sf` using the latitude and longitude columns in the CSV.
 
 ```{r}
 # use the natural earth package to get a vector of kenya so we can filter boreholes
@@ -72,6 +87,8 @@ boreholes <- read_csv(here("data", "boreholes.csv")) |>
 
 ```
 
+After loading the data with minimal cleaning, I plotted to glimpse what the data looked like.
+
 ### RPI:
 
 ```{r}
@@ -89,7 +106,7 @@ tm_shape(rpi$rpi.2022) +
 
 For this visualization I chose to plot only the layer of RPI for 2022 to match the layer I use in the rest of the analysis. I chose 2022 since it is the most recent RPI data available Borehole data is added daily, so using the most recent RPI layer allowed me to align the time frames of RPI and borehole data as close as possible. From this map we are able to tell that RPI is in the 0-1 range across Kenya, which aligns with what was mentioned in the Lomax et al. paper. 
 
-### Borehole:
+### Boreholes:
 
 ```{r}
 # plot the boreholes (only in Kenya)
@@ -105,20 +122,12 @@ tm_shape(boreholes) +
 
 From this we can see there is a large concentration of boreholes along the western side of Kenya. Boreholes extend nearly across the country.
 
-DAG:
-```{mermaid}
-flowchart LR
-  Rain(Rainfall) --> RPI
-  Rain --> BH(Borehole placement)
-  Settle(Settlements / roads) --> BH
-  Settle --> RPI
-  Soil(Soil / land type) --> RPI
-  BH --> Graze(Grazing pressure) --> RPI
-  River(Rivers) --> Graze
-```
 
 ## Data preparation
 
+
+### Cleaning
+This code chunk contains all of the cleaning necessary to perform a statistical analysis. This cleaning process included filtering to a single year, cropping the data to match extents, to eventually create a 7km buffer arround each borehole.
 
 ```{r}
 # -------- filter to 2022 --------
@@ -134,11 +143,16 @@ near_bh <- st_is_within_distance(boreholes, dist = 7000) # meters
 # filter any that may have overlapping buffers
 solo_bh <- boreholes[lengths(near_bh) == 1, ] |>
   mutate(bh_id = `Unique ID`) # if there is a point within a borehole's 7 km boundary, exclude both
+```
 
+When creating the buffers for each borehole I removed any that had overlapping buffers to avoid a potential confounding variable. Multiple boreholes in a concentrated area could bring more livestock and foot traffic, which could alter the analysis. To account for that, I used a smaller sample size by excluding boreholes in close proximity to one another.
 
+### Sampling
+
+After creating a buffer around each borehole I then randomly sampled one cell within each buffer and extracted the RPI value. I also calculated the distance of that cell from the borehole and saved these traits into a data frame that could be used to fit a model and plot the results.
+
+```{r}
 # -------- sample one point within each 7km buffer and find rpi + dist from borehole --------
-# first get isolate the raster inside of the rings so we can pick from there -> mask
-
 buffers <- st_buffer(solo_bh, 7000)
 rpi_rings <- mask(crop(rpi_kenya_2022, vect(buffers)), vect(buffers))
 
@@ -152,6 +166,34 @@ sampled_rpi <- terra::extract(rpi_kenya_2022, vect(sampled))
 sampled$rpi <- sampled_rpi$rpi.2022
 
 sampled$dist_m <- as.numeric(st_distance(sampled, solo_bh, by_element = TRUE))
+
+```
+
+## Model fit #1
+
+Initially, I conducted a single-predictor linear regression. I plotted and fit the model using `lm()`. The model attempts to detect if there is a relationship between distance from boreholes to the Relative Productivity Index (RPI).
+$$
+\begin{aligned}
+\text{RPI} = \beta_0 &+ \beta_1 \text{dist} + \varepsilon
+\end{aligned}
+$$
+
+This model was primarily selected because RPI and distance to borehole are both continous. Additionally, true rangeland health likely depends on many geophysical factors that would not fit into the scope of this project, so this model attempts to hone in on the predictor of interest while minimizing complications that may arise due to data inaccessibility.
+
+### Plot and fit
+
+```{r}
+ggplot(sampled, aes(x = dist_m, rpi)) +
+  geom_point() +
+  labs(x = "Distance to borehole (m)", y = "RPI")
+```
+
+
+#### Limitations:
+This model does not account for all possible geophysical factors, like temperature, animal species, population size, ecoregion, etc.
+
+
+```{r}
 
 # -------- normalize RPI with mean within a buffer --------
 # mean RPI of all cells in each buffer
@@ -173,6 +215,12 @@ sampled <- sampled |>
               ))
        ) |>
        drop_na(rpi)
+
+```
+
+
+
+```{r}
 
 
 # -------- comparing rpi in each individual borehole to account for any potential regional confounders --------
@@ -209,28 +257,9 @@ cells_df <- cells_sf |> # make a dataframe
 
 ```
 
-Plot results:
-
-```{r}
-ggplot(sampled, aes(x = dist_m, rpi)) +
-  geom_point() +
-  labs(x = "Distance to borehole (m)", y = "RPI")
-```
+## Modeling RPI around each borehole
 
 
-
-
-### Statistical model (35%)
-The model for this analysis is a simple linear regression with one continuous predictor. The model attempts to detect if there is a relationship between distance from boreholes to the Relative Productivity Index (RPI).
-$$
-\begin{aligned}
-\text{RPI} = \beta_0 &+ \beta_1 \text{dist} + \varepsilon
-\end{aligned}
-$$
-This model was selected because of the data availability. RPI and distance to boreholes are both continous. Additionally, true rangeland health likely depends on many geophysical factors that would not fit into the scope of this project, so the analysis hones in on the most important potential predictor.
-
-#### Limitations:
-This model does not account for all possible geophysical factors, like temperature, animal species, population size, ecoregion, etc.
 
 ### Inference (35%)
 
