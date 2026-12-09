@@ -224,6 +224,10 @@ m_band <- lm(rpi ~ band, data = cells_df)
 ```
 
 ```{r}
+
+```
+
+```{r}
 summary(m_lin)
 summary(m_log)
 summary(m_band)

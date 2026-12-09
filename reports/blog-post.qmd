@@ -31,9 +31,9 @@ To investigate this relationship, three datasets are necessary:
 
 3. **Kenya Boundary**: The last data component of this analysis comes from the `rnaturalearth` package. I used this package to access an outline of Kenya to crop the other datasets to a set area. This can be accessed by installing the `rnaturalearth` package and using the function `ne_countries()`.
 
-## What could confuse the relationship?
+## What is the relationship?
 
-DAG:
+**DAG**:
 ```{mermaid}
 flowchart LR
   Rain(Rainfall) --> RPI
@@ -44,6 +44,8 @@ flowchart LR
   BH --> Graze(Grazing pressure) --> RPI
   River(Rivers) --> Graze
 ```
+
+Rangeland health has many potentially confounding variables, as it depends on several aspects of the environment, climate, and weather. This DAG represents some of the potential confounders and other variables that may impact RPI.
 
 
 ## Initial exploratory analysis
@@ -105,7 +107,7 @@ tm_shape(rpi$rpi.2022) +
 
 ```
 
-For this visualization I chose to plot only the layer of RPI for 2022 to match the layer I use in the rest of the analysis. I chose 2022 since it is the most recent RPI data available Borehole data is added daily, so using the most recent RPI layer allowed me to align the time frames of RPI and borehole data as close as possible. From this map we are able to tell that RPI is in the 0-1 range across Kenya, which aligns with what was mentioned in the Lomax et al. paper. 
+For this visualization I chose to plot only the layer of RPI for 2022 to match the layer I use in the rest of the analysis. I chose 2022 since it is the most recent RPI data available. Borehole data is added daily, so using the most recent RPI layer allowed me to align the time frames of RPI and borehole data as close as possible. From this map we are able to tell that RPI is in the 0-1 range across Kenya, which aligns with what was mentioned in the Lomax et al. paper. 
 
 ### Boreholes:
 
@@ -128,7 +130,8 @@ From this we can see there is a large concentration of boreholes along the weste
 
 
 ### Cleaning
-This code chunk contains all of the cleaning necessary to perform a statistical analysis. This cleaning process included filtering to a single year, cropping the data to match extents, to eventually create a 7km buffer arround each borehole.
+
+This cleaning process included filtering to a single year and cropping the data to match extents, to eventually create a 7km buffer around each borehole.
 
 ```{r}
 # -------- filter to 2022 --------
@@ -146,11 +149,11 @@ solo_bh <- boreholes[lengths(near_bh) == 1, ] |>
   mutate(bh_id = `Unique ID`) # if there is a point within a borehole's 7 km boundary, exclude both
 ```
 
-When creating the buffers for each borehole I removed any that had overlapping buffers to avoid a potential confounding variable. Multiple boreholes in a concentrated area could bring more livestock and foot traffic, which could alter the analysis. To account for that, I used a smaller sample size by excluding boreholes in close proximity to one another.
+When creating the buffers for each borehole I removed any that had overlapping buffers to avoid a potential confounder. Multiple boreholes in a concentrated area could bring more livestock and foot traffic, which could alter the analysis. To account for that, I used a smaller sample size by excluding boreholes in close proximity to one another.
 
 ### Sampling
 
-After creating a buffer around each borehole I then randomly sampled one cell within each buffer and extracted the RPI value. I also calculated the distance of that cell from the borehole and saved these traits into a data frame that could be used to fit a model and plot the results.
+After creating a buffer a each borehole I then randomly sampled one cell within each buffer and extracted the RPI value. I also calculated the distance of that cell from the borehole and saved these traits into a data frame that could be used to fit a model and plot the results.
 
 ```{r}
 # -------- sample one point within each 7km buffer and find rpi + dist from borehole --------
@@ -170,7 +173,7 @@ sampled$dist_m <- as.numeric(st_distance(sampled, solo_bh, by_element = TRUE))
 
 ```
 
-## Model fit #1
+## Model fit #1: Distance
 
 Initially, I conducted a single-predictor linear regression. I plotted and fit the model using `lm()`. The model attempts to detect if there is a relationship between distance from boreholes to the Relative Productivity Index.
 $$
@@ -185,85 +188,19 @@ This model was primarily selected because RPI and distance to borehole are both 
 
 $$
 \begin{aligned}
-H_0 &: \beta_1 = 0 
-\end{aligned}
-$$
-There is no relationship between RPI and distance from borehole.
-$$
-\begin{aligned}
+H_0 &: \beta_1 = 0 \\
 H_A &: \beta_1 \neq 0
 \end{aligned}
 $$
-There is a relationship between RPI and distance from borehole.
 
-### Plot and fit
+- **$H_0$:** There is no relationship between RPI and distance from borehole.
+- **$H_A$:** There is a relationship between RPI and distance from borehole.
 
-```{r}
-ggplot(sampled, aes(x = dist_m, rpi)) +
-  geom_point() +
-  labs(x = "Distance to borehole (m)", y = "RPI")
-```
+#### Data preparation
 
+I needed to make new dataframes with the focus on boreholes rather than a single cell within the buffers.
 
 ```{r}
-bh_lm <- lm(rpi ~ dist_m, data = sampled)
-summary(bh_lm)
-```
-
-From the figure and the model summary we can tell that there is virtually no relationship between RPI and distance to borehole (p > 0.05). Although this result is valid, I normalized RPI by taking a mean of the RPI within each buffer to model and plot.
-
-##### Normalize
-
-```{r}
-
-# -------- normalize RPI with mean within a buffer --------
-# mean RPI of all cells in each buffer
-sampled$rpi_mean <- terra::extract(
-       rpi_kenya_2022,
-       vect(buffers),
-       fun = mean,
-       na.rm = TRUE
-)$rpi.2022
-
-# normalize + distance to own borehole
-sampled <- sampled |>
-       mutate(
-              rpi_demeaned = rpi - rpi_mean,
-              dist_m = as.numeric(st_distance(
-                     sampled,
-                     solo_bh,
-                     by_element = TRUE
-              ))
-       ) |>
-       drop_na(rpi)
-
-```
-
-Plot and fit for the normalized RPI:
-
-```{r}
-ggplot(sampled, aes(dist_m / 1000, rpi_demeaned)) +
-  geom_point() +
-  geom_smooth(method = "lm") +
-  labs(x = "Distance to borehole (km)", y = "RPI relative to buffer mean")
-
-normalized_bh <- lm(rpi_demeaned ~ dist_m, data = sampled)
-summary(normalized_bh)
-```
-
-
-#### Limitations:
-This model does not account for all possible geophysical factors, like temperature, animal species, population size, ecoregion, etc.
-
-
-
-
-
-
-```{r}
-
-
-# -------- comparing rpi in each individual borehole to account for any potential regional confounders --------
 # make raster of rpi values in the buffers
 cells <- terra::extract(
   rpi_kenya_2022,
@@ -275,45 +212,134 @@ cells <- terra::extract(
   mutate(bh_id = solo_bh$bh_id[ID]) |>
   drop_na(rpi)
 
-# compute distance to the borehole for each cell
-cells_sf <- st_as_sf(cells, coords = c("x", "y"), crs = crs(rpi_kenya_2022)) |>
-  st_transform(st_crs(solo_bh))
+# give each cell the location back (put the geometry back in)
+cells_sf <- st_as_sf(cells, coords = c("x", "y"), crs = crs(rpi_kenya_2022)) # match crs!
 
+# match each cell to its own borehole
 bh_for_cell <- solo_bh[cells_sf$ID, ]
-cells_df <- cells_sf |> # make a dataframe
-  mutate(
-    dist_km = as.numeric(st_distance(
-      cells_sf,
-      bh_for_cell,
-      by_element = TRUE
-    )) /
-      1000
-  ) |> # compute dist from cell to center using st_dist and convert to km
-  st_drop_geometry() |>
-  filter(dist_km <= 7) |>
-  mutate(
-    band = cut(dist_km, c(0, 1, 3, 7), include.lowest = TRUE) # make distance bands for comparison
-  )
 
+
+# make a df for plotting and lm
+cells_df <- cells_sf |>
+  # distance from each cell to its borehol in km
+  mutate(dist_km = as.numeric(st_distance(cells_sf, bh_for_cell, by_element = TRUE)) / 1000) |>
+  st_drop_geometry() |>
+  # keep only cells inside buffers
+  filter(dist_km > 0, dist_km <= 7) |> # don't include 0 bc log(0) won't work
+  # treat borehole ID as a label, not a numeric value
+  mutate(bh_id = factor(bh_id))
 ```
 
-## Modeling RPI around each borehole
+In this preparation, I also kept the borehole IDs, which came from the original dataset. Keeping the borehole ID allowed me to boostrap each borehole, rather than cells. This was important so that I did not create a false sense of confidence because cells near each other are baseline going to be very similar. Here it was necessary to zoom out.
+
+
+### Plot and fit
+
+To estimate uncertainty, I resampled points with replacement 1,000 times, refit the model each time, and took the 95% confidence interval.
+
+```{r}
+#| cache: true
+
+sampled_df <- sampled |>
+  st_drop_geometry() |>
+  drop_na(rpi) |>
+  mutate(dist_km = dist_m / 1000)
+
+bh_lm <- lm(rpi ~ dist_km, data = sampled_df)
+
+boot_b1 <- replicate(1000, {
+  samp <- slice_sample(sampled_df, prop = 1, replace = TRUE)
+  coef(lm(rpi ~ dist_km, data = samp))["dist_km"]
+})
+
+
+beta_1  <- coef(bh_lm)["dist_km"]
+ci <- quantile(boot_b1, c(0.025, 0.975))
+p_1 <- summary(bh_lm)$coefficients["dist_km", 4]
+```
+
+
+```{r}
+#| fig-cap: "Bootstrapped distribution of the distance slope. Dashed lines mark the 95% CI, the solid line marks zero."
+
+ggplot(tibble(slope = boot_b1), aes(slope)) +
+  geom_histogram(bins = 40) +
+  geom_vline(xintercept = ci, linetype = "dashed") +
+  geom_vline(xintercept = 0, color = "purple") +
+  labs(x = "Change in RPI per km from borehole", y = "Bootstrap samples")
+```
+
+Each additional km from a borehole was associated with a change in RPI of `r beta_1`
+(95% CI: `r ci[1]` to `r ci[2]`). The interval includes zero, so we fail to reject the null hypothesis. Additionally, the model for this estimates a p-value for the slope that is greater than 0.05, indicating that we lack evidence and fail to reject the null hypothesis.
+
+
+#### Limitations:
+This model does not account for all possible geophysical factors, like temperature, animal species, population size, ecoregion, etc. It also uses only one point per borehole, and it compares points across very different parts of Kenya. The next model addresses both by using every cell in each buffer and comparing cells only to others around the same borehole.
+
+## Model fit #2: Log distance
+
+The first model assumed that RPI changes by the same amount for every additional kilometer
+from a borehole. Grazing pressure likely is not linear with distance. Livestock
+concentrate most heavily near the water, so an effect could be
+strongest close to the borehole and non-linearly decrease with distance. A straight line could
+miss that pattern. To avoid missing this pattern, the second model uses the log of
+distance.
+
+$$
+\text{RPI} = \beta_0 + \beta_1 \log(\text{dist}) + \varepsilon
+$$
 
 
 
-### Inference (35%)
+#### Hypotheses
 
-- [ ] Hypotheses are stated in plain language and with visualizations
-- H0: There is no relationship between boreholes and RPI.
-- HA: There is a relationship between boreholes and RPI.
-- **include visuals**
+$$
+\begin{aligned}
+H_0 &: \beta_1 = 0 \\
+H_A &: \beta_1 \neq 0
+\end{aligned}
+$$
 
-- [ ] Model estimates are presented with appropriate uncertainty
-- [ ] A hypothesis is tested and the evidence is interpreted
+- **$H_0$:** RPI does not change with log distance from a borehole.
+- **$H_A$:** RPI changes with log distance from a borehole.
 
-![RPI  vs. distance to borehole](../output/rpi_vs_distance.png)
+Neighboring cells are spatially autocorrelated, so they are not independent observations. To get uncertainty I estimated the confidence interval with bootstrapping by resampling boreholes together with all of their cells in the 7km buffers.
 
-![RPI relative to buffer mean vs. distance to borehole](../output/rpi_vs_distance_norm.png)
+
+### Plot and fit
+
+```{r}
+
+# log distance + each borehole's own baseline
+log_lm <- lm(rpi ~ log(dist_km) + bh_id, data = cells_df)
+
+# one slope per borehole
+bh_slopes <- cells_df |>
+  group_by(bh_id) |>
+  summarise(slope = coef(lm(rpi ~ log(dist_km)))[2]) |>
+  drop_na(slope)
+
+# avg slope across boreholes 
+log_beta_1 <- mean(bh_slopes$slope)
+
+# bootstrap
+boot_log <- replicate(1000, {
+  samp <- slice_sample(bh_slopes, prop = 1, replace = TRUE)
+  mean(samp$slope)
+})
+
+ci_log <- quantile(boot_log, c(0.025, 0.975))
+```
+
+```{r}
+#| fig-cap: "Bootstrapped distribution of the log distance slope. Dashed lines mark the 95% CI, the solid line marks zero."
+
+ggplot(tibble(slope = boot_log), aes(x= slope)) +
+  geom_histogram(bins = 40) +
+  geom_vline(xintercept = ci_log, linetype = "dashed") +
+  geom_vline(xintercept = 0, color = "magenta") +
+  labs(x = "Change in RPI per log(km) from borehole", y = "Bootstrap samples")
+```
 
 
 ### Limitations
