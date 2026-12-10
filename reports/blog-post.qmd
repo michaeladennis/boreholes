@@ -269,84 +269,48 @@ $$
 Neighboring cells are spatially autocorrelated, so they are not independent observations. To get uncertainty I estimated the confidence interval with bootstrapping by resampling boreholes together with all of their cells in the 7km buffers.
 
 
-#### Data preparation
-
-I needed to make new dataframes with the focus on boreholes rather than a single cell within the buffers.
-
-```{r}
-# make raster of rpi values in the buffers
-cells <- terra::extract(
-  rpi_kenya_2022,
-  vect(buffers),
-  cells = TRUE,
-  xy = TRUE
-) |>
-  rename(rpi = rpi.2022) |>
-  mutate(bh_id = solo_bh$bh_id[ID]) |>
-  drop_na(rpi)
-
-# give each cell the location back (put the geometry back in)
-cells_sf <- st_as_sf(cells, coords = c("x", "y"), crs = crs(rpi_kenya_2022)) # match crs!
-
-# match each cell to its own borehole
-bh_for_cell <- solo_bh[cells_sf$ID, ]
-
-
-# make a df for plotting and lm
-cells_df <- cells_sf |>
-  # distance from each cell to its borehol in km
-  mutate(dist_km = as.numeric(st_distance(cells_sf, bh_for_cell, by_element = TRUE)) / 1000) |>
-  st_drop_geometry() |>
-  # keep only cells inside buffers
-  filter(dist_km > 0, dist_km <= 7) |> # don't include 0 bc log(0) won't work
-  # treat borehole ID as a label, not a numeric value
-  mutate(bh_id = factor(bh_id))
-```
-
-In this preparation, I also kept the borehole IDs, which came from the original dataset. Keeping the borehole ID allowed me to boostrap each borehole with all of its cells. This was important so that I did not create a false sense of confidence because cells near each other are baseline going to be very similar. 
-
-
-
 ### Plot and fit
 
 ```{r}
+#| fig-cap: "RPI at one randomly sampled point per borehole buffer vs. distance to the borehole (log scale). The line and grey band show the log-distance fit and its 95% CI."
 
-# log distance + each borehole's own baseline
-log_lm <- lm(rpi ~ log(dist_km) + bh_id, data = cells_df)
-
-# one slope per borehole
-bh_slopes <- cells_df |>
-  group_by(bh_id) |>
-  summarise(slope = coef(lm(rpi ~ log(dist_km)))[2]) |>
-  drop_na(slope)
-
-# avg slope across boreholes 
-log_beta_1 <- mean(bh_slopes$slope)
-
-# bootstrap
-boot_log <- replicate(1000, {
-  samp <- slice_sample(bh_slopes, prop = 1, replace = TRUE)
-  mean(samp$slope)
-})
-
-ci_log <- quantile(boot_log, c(0.025, 0.975))
+ggplot(sampled_df, aes(dist_km, rpi)) +
+  geom_point() +
+  geom_smooth(method = "lm", formula = y ~ log(x)) +
+  labs(x = "Distance to borehole (km)", y = "RPI")
 ```
 
 ```{r}
-#| fig-cap: "Bootstrapped distribution of the log distance slope. Dashed lines mark the 95% CI, the solid line marks zero."
 
-ggplot(tibble(slope = boot_log), aes(x= slope)) +
-  geom_histogram(bins = 40) +
-  geom_vline(xintercept = ci_log, linetype = "dashed") +
-  geom_vline(xintercept = 0, color = "magenta") +
-  labs(x = "Change in RPI per log(km) from borehole", y = "Bootstrap samples")
+log_lm <- lm(rpi ~ log(dist_km), data = sampled_df)
+
+boot_log <- replicate(1000, {
+  samp <- slice_sample(sampled_df, prop = 1, replace = TRUE)
+  coef(lm(rpi ~ log(dist_km), data = samp))["log(dist_km)"]
+})
+
+log_beta_1 <- coef(log_lm)["log(dist_km)"]
+ci_log     <- quantile(boot_log, c(0.025, 0.975))
+p_log      <- summary(log_lm)$coefficients["log(dist_km)", 4]
 ```
 
+```{r}
+#| fig-cap: "Bootstrapped distribution of the log-distance slope. Dashed lines mark the 95% CI, the solid line marks zero."
+
+ggplot(tibble(slope = boot_log), aes(slope)) +
+  geom_histogram(bins = 40) +
+  geom_vline(xintercept = ci_log, linetype = "dashed") +
+  geom_vline(xintercept = 0, color = "purple") +
+  labs(x = "Change in RPI per unit log(km)", y = "Bootstrap samples")
+```
+
+Each one-unit increase in log distance was associated with a change in RPI of 0.06669 (95% CI: -0.01401436 to  0.15234448, p = `r p_log`). The p value is greater than 0.05, indicating that we fail to reject the null hypothesis and lack evidence to conclude that distance to borehole has an effect on RPI.
 
 ### Limitations
 - using boreholes, watering points, and wells in general rather than just boreholes
 - using rpi.2022 rather than a multi-year mean, as the paper suggests because i want to match borehole data and it was limited once filtering for a buffer
 - did not include all confounders: e.g. accounting for the water table, river/waterway proximity, population
+- spatial autocorrelation
 
 
 ## References
