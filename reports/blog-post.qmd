@@ -173,6 +173,11 @@ sampled$rpi <- sampled_rpi$rpi.2022
 
 sampled$dist_m <- as.numeric(st_distance(sampled, solo_bh, by_element = TRUE))
 
+# make it a dataframe to plot with
+sampled_df <- sampled |>
+  st_drop_geometry() |>
+  drop_na(rpi) |>
+  mutate(dist_km = dist_m / 1000)
 ```
 
 ## Model fit #1: Distance
@@ -204,12 +209,6 @@ $$
 
 ```{r}
 #| fig-cap: "RPI at one randomly sampled point per borehole buffer vs. distance to the borehole. The line and grey band show the distance fit and its 95% CI."
-sampled_df <- sampled |>
-  st_drop_geometry() |>
-  drop_na(rpi) |>
-  mutate(dist_km = dist_m / 1000)
-
-
 
 ggplot(sampled_df, aes(dist_km, rpi)) +
   geom_point() +
@@ -219,6 +218,7 @@ ggplot(sampled_df, aes(dist_km, rpi)) +
 
 To estimate uncertainty, I resampled points with replacement 1,000 times, refit the model each time, and took the 95% confidence interval.
 
+#### Bootstrap and fit the model
 
 ```{r}
 # fit the lm()
@@ -248,6 +248,8 @@ ggplot(tibble(slope = boot_b1), aes(slope)) +
   labs(x = "Change in RPI per km from borehole", y = "Bootstrap samples")
 ```
 
+
+#### Model output
 ```{r}
 tidy(bh_lm, conf.int = FALSE) |> 
   knitr::kable(digits = 3)
@@ -270,7 +272,7 @@ miss that pattern. To avoid missing this pattern, the second model uses the log 
 distance as the continuous predictor of RPI.
 
 $$
-\text{RPI} = \beta_0 + \beta_1 \log(\text{dist}) + \varepsilon
+\text{RPI} = \beta_0 + \beta_1 \log(\text{distance}) + \varepsilon
 $$
 
 

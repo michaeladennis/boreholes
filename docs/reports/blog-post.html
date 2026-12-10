@@ -5662,7 +5662,13 @@ window.Quarto = {
 <span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>sampled<span class="sc">$</span>rpi <span class="ot">&lt;-</span> sampled_rpi<span class="sc">$</span>rpi<span class="fl">.2022</span></span>
 <span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>sampled<span class="sc">$</span>dist_m <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(<span class="fu">st_distance</span>(sampled, solo_bh, <span class="at">by_element =</span> <span class="cn">TRUE</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>sampled<span class="sc">$</span>dist_m <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(<span class="fu">st_distance</span>(sampled, solo_bh, <span class="at">by_element =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a><span class="co"># make it a dataframe to plot with</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>sampled_df <span class="ot">&lt;-</span> sampled <span class="sc">|&gt;</span></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">st_drop_geometry</span>() <span class="sc">|&gt;</span></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">drop_na</span>(rpi) <span class="sc">|&gt;</span></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">dist_km =</span> dist_m <span class="sc">/</span> <span class="dv">1000</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
 </section>
@@ -5695,17 +5701,10 @@ H_A &amp;: \beta_1 \neq 0
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>sampled_df <span class="ot">&lt;-</span> sampled <span class="sc">|&gt;</span></span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">st_drop_geometry</span>() <span class="sc">|&gt;</span></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">drop_na</span>(rpi) <span class="sc">|&gt;</span></span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">dist_km =</span> dist_m <span class="sc">/</span> <span class="dv">1000</span>)</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(sampled_df, <span class="fu">aes</span>(dist_km, rpi)) <span class="sc">+</span></span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">&quot;lm&quot;</span>, <span class="at">formula =</span> y <span class="sc">~</span> x) <span class="sc">+</span></span>
-<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">&quot;Distance to borehole (km)&quot;</span>, <span class="at">y =</span> <span class="st">&quot;RPI&quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(sampled_df, <span class="fu">aes</span>(dist_km, rpi)) <span class="sc">+</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>() <span class="sc">+</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">&quot;lm&quot;</span>, <span class="at">formula =</span> y <span class="sc">~</span> x) <span class="sc">+</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">&quot;Distance to borehole (km)&quot;</span>, <span class="at">y =</span> <span class="st">&quot;RPI&quot;</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
@@ -5717,6 +5716,9 @@ H_A &amp;: \beta_1 \neq 0
 </div>
 </div>
 <p>To estimate uncertainty, I resampled points with replacement 1,000 times, refit the model each time, and took the 95% confidence interval.</p>
+</section>
+<section id="bootstrap-and-fit-the-model" class="level4">
+<h4 class="anchored" data-anchor-id="bootstrap-and-fit-the-model">Bootstrap and fit the model</h4>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
@@ -5753,6 +5755,9 @@ H_A &amp;: \beta_1 \neq 0
 </div>
 </div>
 </div>
+</section>
+<section id="model-output" class="level4">
+<h4 class="anchored" data-anchor-id="model-output">Model output</h4>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
@@ -5801,7 +5806,7 @@ H_A &amp;: \beta_1 \neq 0
 <h2 class="anchored" data-anchor-id="model-fit-2-log-distance">Model fit #2: Log distance</h2>
 <p>The first model assumed that RPI changes by the same amount for every additional kilometer from a borehole. Grazing pressure likely is not linear with distance. Livestock concentrate most heavily near the water, so an effect could be strongest close to the borehole and non-linearly decrease with distance. A straight line could miss that pattern. To avoid missing this pattern, the second model uses the log of distance as the continuous predictor of RPI.</p>
 <p><span class="math display">\[
-\text{RPI} = \beta_0 + \beta_1 \log(\text{dist}) + \varepsilon
+\text{RPI} = \beta_0 + \beta_1 \log(\text{distance}) + \varepsilon
 \]</span></p>
 <section id="hypotheses-1" class="level4">
 <h4 class="anchored" data-anchor-id="hypotheses-1">Hypotheses</h4>
@@ -5841,8 +5846,8 @@ H_A &amp;: \beta_1 \neq 0
 </div>
 <p>In this plot we can see that the data is scattered, with no notable trend. The data alsoo falls very far outside of our anticipated confidence interval. Despite this, it is still important to bootstrap and fit a model before drawing any conclusions.</p>
 </section>
-<section id="bootstrap-and-fit-the-model" class="level4">
-<h4 class="anchored" data-anchor-id="bootstrap-and-fit-the-model">Bootstrap and fit the model</h4>
+<section id="bootstrap-and-fit-the-model-1" class="level4">
+<h4 class="anchored" data-anchor-id="bootstrap-and-fit-the-model-1">Bootstrap and fit the model</h4>
 <p>To obtain a confidence interval I randomly sampled points from the original data frame with replacement 1,000 times, refit the model with <code>log(distance)</code> each time, and took the 95% confidence interval.</p>
 <div class="cell">
 <details class="code-fold">
@@ -5882,8 +5887,8 @@ H_A &amp;: \beta_1 \neq 0
 </div>
 </div>
 </section>
-<section id="model-output" class="level4">
-<h4 class="anchored" data-anchor-id="model-output">Model output:</h4>
+<section id="model-output-1" class="level4">
+<h4 class="anchored" data-anchor-id="model-output-1">Model output:</h4>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
