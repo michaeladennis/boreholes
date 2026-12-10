@@ -98,7 +98,7 @@ After loading the data with minimal cleaning, I plotted to glimpse what the data
 # plot the raw RPI data from just one year
 tm_shape(rpi$rpi.2022) +
   tm_raster(col.scale = tm_scale_continuous(values = "-brewer.blues"), col.legend = tm_legend(
-      title = "RPI (2022)",
+      title = "RPI",
       position = tm_pos_out("left"))) +
   tm_basemap("Esri.WorldGrayCanvas") +
   tm_title(text = "Relative Productivity Index (RPI) (2022)") + 
@@ -230,7 +230,7 @@ cells_df <- cells_sf |>
   mutate(bh_id = factor(bh_id))
 ```
 
-In this preparation, I also kept the borehole IDs, which came from the original dataset. Keeping the borehole ID allowed me to boostrap each borehole, rather than cells. This was important so that I did not create a false sense of confidence because cells near each other are baseline going to be very similar. Here it was necessary to zoom out.
+In this preparation, I also kept the borehole IDs, which came from the original dataset. Keeping the borehole ID allowed me to boostrap each borehole with all of its cells. This was important so that I did not create a false sense of confidence because cells near each other are baseline going to be very similar. 
 
 
 ### Plot and fit
