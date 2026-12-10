@@ -196,43 +196,6 @@ $$
 - **$H_0$:** There is no relationship between RPI and distance from borehole.
 - **$H_A$:** There is a relationship between RPI and distance from borehole.
 
-#### Data preparation
-
-I needed to make new dataframes with the focus on boreholes rather than a single cell within the buffers.
-
-```{r}
-# make raster of rpi values in the buffers
-cells <- terra::extract(
-  rpi_kenya_2022,
-  vect(buffers),
-  cells = TRUE,
-  xy = TRUE
-) |>
-  rename(rpi = rpi.2022) |>
-  mutate(bh_id = solo_bh$bh_id[ID]) |>
-  drop_na(rpi)
-
-# give each cell the location back (put the geometry back in)
-cells_sf <- st_as_sf(cells, coords = c("x", "y"), crs = crs(rpi_kenya_2022)) # match crs!
-
-# match each cell to its own borehole
-bh_for_cell <- solo_bh[cells_sf$ID, ]
-
-
-# make a df for plotting and lm
-cells_df <- cells_sf |>
-  # distance from each cell to its borehol in km
-  mutate(dist_km = as.numeric(st_distance(cells_sf, bh_for_cell, by_element = TRUE)) / 1000) |>
-  st_drop_geometry() |>
-  # keep only cells inside buffers
-  filter(dist_km > 0, dist_km <= 7) |> # don't include 0 bc log(0) won't work
-  # treat borehole ID as a label, not a numeric value
-  mutate(bh_id = factor(bh_id))
-```
-
-In this preparation, I also kept the borehole IDs, which came from the original dataset. Keeping the borehole ID allowed me to boostrap each borehole with all of its cells. This was important so that I did not create a false sense of confidence because cells near each other are baseline going to be very similar. 
-
-
 ### Plot and fit
 
 To estimate uncertainty, I resampled points with replacement 1,000 times, refit the model each time, and took the 95% confidence interval.
@@ -304,6 +267,44 @@ $$
 - **$H_A$:** RPI changes with log distance from a borehole.
 
 Neighboring cells are spatially autocorrelated, so they are not independent observations. To get uncertainty I estimated the confidence interval with bootstrapping by resampling boreholes together with all of their cells in the 7km buffers.
+
+
+#### Data preparation
+
+I needed to make new dataframes with the focus on boreholes rather than a single cell within the buffers.
+
+```{r}
+# make raster of rpi values in the buffers
+cells <- terra::extract(
+  rpi_kenya_2022,
+  vect(buffers),
+  cells = TRUE,
+  xy = TRUE
+) |>
+  rename(rpi = rpi.2022) |>
+  mutate(bh_id = solo_bh$bh_id[ID]) |>
+  drop_na(rpi)
+
+# give each cell the location back (put the geometry back in)
+cells_sf <- st_as_sf(cells, coords = c("x", "y"), crs = crs(rpi_kenya_2022)) # match crs!
+
+# match each cell to its own borehole
+bh_for_cell <- solo_bh[cells_sf$ID, ]
+
+
+# make a df for plotting and lm
+cells_df <- cells_sf |>
+  # distance from each cell to its borehol in km
+  mutate(dist_km = as.numeric(st_distance(cells_sf, bh_for_cell, by_element = TRUE)) / 1000) |>
+  st_drop_geometry() |>
+  # keep only cells inside buffers
+  filter(dist_km > 0, dist_km <= 7) |> # don't include 0 bc log(0) won't work
+  # treat borehole ID as a label, not a numeric value
+  mutate(bh_id = factor(bh_id))
+```
+
+In this preparation, I also kept the borehole IDs, which came from the original dataset. Keeping the borehole ID allowed me to boostrap each borehole with all of its cells. This was important so that I did not create a false sense of confidence because cells near each other are baseline going to be very similar. 
+
 
 
 ### Plot and fit
