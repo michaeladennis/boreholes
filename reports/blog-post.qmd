@@ -180,11 +180,11 @@ sampled$dist_m <- as.numeric(st_distance(sampled, solo_bh, by_element = TRUE))
 Initially, I conducted a single-predictor linear regression. The model attempts to detect if there is a relationship between distance from boreholes to the Relative Productivity Index.
 $$
 \begin{aligned}
-\text{RPI} = \beta_0 &+ \beta_1 \text{dist} + \varepsilon
+\text{RPI} = \beta_0 &+ \beta_1 \text{distance} + \varepsilon
 \end{aligned}
 $$
 
-This model was primarily selected because RPI and distance to borehole are both continous. Additionally, true rangeland health likely depends on many geophysical factors that would not fit into the scope of this project, so this model attempts to hone in on the predictor of interest while minimizing complications that may arise due to data inaccessibility.
+This model was primarily selected because RPI and distance to borehole are both continous. Distance to borehole acts as the single continuous predictor of RPI. Additionally, true rangeland health likely depends on many geophysical factors that would not fit into the scope of this project, so this model attempts to hone in on the predictor of interest while minimizing complications that may arise due to data inaccessibility.
 
 #### Hypotheses
 
@@ -198,33 +198,18 @@ $$
 - **$H_0$:** There is no relationship between RPI and distance from borehole.
 - **$H_A$:** There is a relationship between RPI and distance from borehole.
 
-### Plot and fit
+### Results
 
-To estimate uncertainty, I resampled points with replacement 1,000 times, refit the model each time, and took the 95% confidence interval.
+#### Raw data with CI
 
 ```{r}
-#| cache: true
-
+#| fig-cap: "RPI at one randomly sampled point per borehole buffer vs. distance to the borehole. The line and grey band show the distance fit and its 95% CI."
 sampled_df <- sampled |>
   st_drop_geometry() |>
   drop_na(rpi) |>
   mutate(dist_km = dist_m / 1000)
 
-bh_lm <- lm(rpi ~ dist_km, data = sampled_df)
 
-boot_b1 <- replicate(1000, {
-  samp <- slice_sample(sampled_df, prop = 1, replace = TRUE)
-  coef(lm(rpi ~ dist_km, data = samp))["dist_km"]
-})
-
-
-beta_1  <- coef(bh_lm)["dist_km"]
-ci <- quantile(boot_b1, c(0.025, 0.975))
-p_1 <- summary(bh_lm)$coefficients["dist_km", 4]
-```
-
-```{r}
-#| fig-cap: "RPI at one randomly sampled point per borehole buffer vs. distance to the borehole. The line and grey band show the distance fit and its 95% CI."
 
 ggplot(sampled_df, aes(dist_km, rpi)) +
   geom_point() +
@@ -232,6 +217,26 @@ ggplot(sampled_df, aes(dist_km, rpi)) +
   labs(x = "Distance to borehole (km)", y = "RPI")
 ```
 
+To estimate uncertainty, I resampled points with replacement 1,000 times, refit the model each time, and took the 95% confidence interval.
+
+
+```{r}
+# fit the lm()
+bh_lm <- lm(rpi ~ dist_km, data = sampled_df)
+
+boot_b1 <- replicate(1000, {
+  samp <- slice_sample(sampled_df, prop = 1, replace = TRUE)
+  coef(lm(rpi ~ dist_km, data = samp))["dist_km"]
+})
+
+# save beta_1, CI, and p-value
+beta_1  <- round(coef(bh_lm)["dist_km"], digits = 3)
+ci <- round(quantile(boot_b1, c(0.025, 0.975)), digits = 3)
+p_1 <- round(summary(bh_lm)$coefficients["dist_km", 4], digits = 4)
+```
+
+
+After resampling, I plotted the bootstrapped distribution with the confidence intervals.
 
 ```{r}
 #| fig-cap: "Bootstrapped distribution of the distance slope. Dashed lines mark the 95% CI, the solid line marks zero."
@@ -244,16 +249,16 @@ ggplot(tibble(slope = boot_b1), aes(slope)) +
 ```
 
 ```{r}
-tidy(bh_lm, conf.int = TRUE, conf.level = 0.95) |> 
+tidy(bh_lm, conf.int = FALSE) |> 
   knitr::kable(digits = 3)
 ```
 
 Each additional km from a borehole was associated with a change in RPI of `r beta_1`
-(95% CI: `r ci[1]` to `r ci[2]`). The interval includes zero, so we fail to reject the null hypothesis. Additionally, the model for this estimates a p-value for the slope that is greater than 0.05, indicating that we lack evidence and fail to reject the null hypothesis.
+(95% CI: `r ci[1]` to `r ci[2]`). the model for this estimates a p-value for the slope that is greater than 0.05, so we lack evidence and fail to reject the null hypothesis. Additionally, the interval includes 0, indicating that we fai.
 
 
-#### Limitations:
-This model does not account for all possible geophysical factors, like temperature, animal species, population size, ecoregion, etc. It also uses only one point per borehole, and it compares points across very different parts of Kenya. The next model addresses both by using every cell in each buffer and comparing cells only to others around the same borehole.
+#### Model limitations:
+This model does not account for all possible geophysical factors, like temperature, animal species, population size, ecoregion, etc. It also uses only one point per borehole, and it compares points across very different parts of Kenya. 
 
 ## Model fit #2: Log distance
 
@@ -262,7 +267,7 @@ from a borehole. Grazing pressure likely is not linear with distance. Livestock
 concentrate most heavily near the water, so an effect could be
 strongest close to the borehole and non-linearly decrease with distance. A straight line could
 miss that pattern. To avoid missing this pattern, the second model uses the log of
-distance.
+distance as the continuous predictor of RPI.
 
 $$
 \text{RPI} = \beta_0 + \beta_1 \log(\text{dist}) + \varepsilon
@@ -285,8 +290,10 @@ $$
 Neighboring cells are spatially autocorrelated, so they are not independent observations. To get uncertainty I estimated the confidence interval with bootstrapping by resampling boreholes together with all of their cells in the 7km buffers.
 
 
-### Plot and fit
+### Results
 
+#### Raw data with CI
+Here I plotted the raw data with the 95% confidence interval.
 ```{r}
 #| fig-cap: "RPI at one randomly sampled point per borehole buffer vs. distance to the borehole (log scale). The line and grey band show the log-distance fit and its 95% CI."
 
@@ -296,8 +303,15 @@ ggplot(sampled_df, aes(dist_km, rpi)) +
   labs(x = "Distance to borehole (km)", y = "RPI")
 ```
 
-```{r}
+In this plot we can see that the data is scattered, with no notable trend. The data alsoo falls very far outside of our anticipated confidence interval. Despite this, it is still important to bootstrap and fit a model before drawing any conclusions.
 
+#### Bootstrap and fit the model
+
+To obtain a confidence interval I randomly sampled points from the original data frame with replacement 1,000 times, refit the model with `log(distance)` each time, and took the 95% confidence interval.
+
+
+```{r}
+# fit the lm with log()
 log_lm <- lm(rpi ~ log(dist_km), data = sampled_df)
 
 boot_log <- replicate(1000, {
@@ -305,11 +319,15 @@ boot_log <- replicate(1000, {
   coef(lm(rpi ~ log(dist_km), data = samp))["log(dist_km)"]
 })
 
-log_beta_1 <- coef(log_lm)["log(dist_km)"]
-ci_log     <- quantile(boot_log, c(0.025, 0.975))
-p_log      <- summary(log_lm)$coefficients["log(dist_km)", 4]
+
+# save the coefficient, p-value, and CI
+log_beta_1 <- round(coef(log_lm)["log(dist_km)"], digits = 3)
+ci_log     <- round(quantile(boot_log, c(0.025, 0.975)), digits = 3)
+p_log      <- round(summary(log_lm)$coefficients["log(dist_km)", 4], digits = 3)
 ```
 
+
+After fitting and bootstrapping, I plotted the resampled distribution:
 ```{r}
 #| fig-cap: "Bootstrapped distribution of the log-distance slope. Dashed lines mark the 95% CI, the solid line marks zero."
 
@@ -320,14 +338,25 @@ ggplot(tibble(slope = boot_log), aes(slope)) +
   labs(x = "Change in RPI per unit log(km)", y = "Bootstrap samples")
 ```
 
+#### Model output:
 ```{r}
-tidy(bh_lm, conf.int = TRUE, conf.level = 0.95) |> 
+tidy(log_lm, conf.int = FALSE, ) |> 
   knitr::kable(digits = 3)
 ```
 
-Each one-unit increase in log distance was associated with a change in RPI of 0.06669 (95% CI: -0.01401436 to  0.15234448, p = `r p_log`). The p value is greater than 0.05, indicating that we fail to reject the null hypothesis and lack evidence to conclude that distance to borehole has an effect on RPI.
+Each one-unit increase in log distance was associated with a change in RPI of `r log_beta_1` (95% CI: `r ci_log[1]` to  `r ci_log[2]`, p = `r p_log`). The p-value is greater than 0.05, indicating that we fail to reject the null hypothesis and lack evidence to conclude that distance to borehole has an effect on RPI.
 
-### Limitations
+### Model limitations
+
+Similar to the first model, this regression does not account for the confounding variables that exist in rangeland ecology. It also uses only one point per borehole, and it compares points across very ecologically different parts of Kenya. Although this model attempts to correct for any steep drops in RPI with distance by using the logarithm, it does not account for other environmental factors that may cause the RPI to change in different areas.
+
+## Discussion
+
+## Limitations 
+
+
+
+
 - using boreholes, watering points, and wells in general rather than just boreholes
 - using rpi.2022 rather than a multi-year mean, as the paper suggests because i want to match borehole data and it was limited once filtering for a buffer
 - did not include all confounders: e.g. accounting for the water table, river/waterway proximity, population
