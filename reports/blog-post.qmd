@@ -61,6 +61,8 @@ library(sf)
 library(dplyr)
 library(tmap)
 library(here)
+library(kableExtra)
+library(broom)
 set.seed(222)
 set_theme(theme_bw())
 
@@ -131,7 +133,7 @@ From this we can see there is a large concentration of boreholes along the weste
 
 ### Cleaning
 
-This cleaning process included filtering to a single year and cropping the data to match extents, to eventually create a 7km buffer around each borehole.
+This cleaning process included filtering to a single year and cropping the data to match extents, to eventually create a 7km buffer around each borehole. I chose 7km to allow for enough distance between each water point to avoid drawing conclusions that could be impacted by increased foot and livestock traffic in areas of high borehole density.
 
 ```{r}
 # -------- filter to 2022 --------
@@ -149,11 +151,11 @@ solo_bh <- boreholes[lengths(near_bh) == 1, ] |>
   mutate(bh_id = `Unique ID`) # if there is a point within a borehole's 7 km boundary, exclude both
 ```
 
-When creating the buffers for each borehole I removed any that had overlapping buffers to avoid a potential confounder. Multiple boreholes in a concentrated area could bring more livestock and foot traffic, which could alter the analysis. To account for that, I used a smaller sample size by excluding boreholes in close proximity to one another.
+When creating the buffers for each borehole I removed any that had overlapping buffers to avoid a potential confounder. Multiple boreholes in a concentrated area could bring more people and livestock, which could silently impact the analysis. I used a smaller sample size by excluding boreholes in close proximity to one another.
 
 ### Sampling
 
-After creating a buffer a each borehole I then randomly sampled one cell within each buffer and extracted the RPI value. I also calculated the distance of that cell from the borehole and saved these traits into a data frame that could be used to fit a model and plot the results.
+After creating a buffer around each borehole, I then randomly sampled one cell within each buffer and extracted the RPI value. I also calculated the distance of that cell from the borehole and saved these traits into a data frame that could be used to fit a model and plot the results.
 
 ```{r}
 # -------- sample one point within each 7km buffer and find rpi + dist from borehole --------
@@ -175,7 +177,7 @@ sampled$dist_m <- as.numeric(st_distance(sampled, solo_bh, by_element = TRUE))
 
 ## Model fit #1: Distance
 
-Initially, I conducted a single-predictor linear regression. I plotted and fit the model using `lm()`. The model attempts to detect if there is a relationship between distance from boreholes to the Relative Productivity Index.
+Initially, I conducted a single-predictor linear regression. The model attempts to detect if there is a relationship between distance from boreholes to the Relative Productivity Index.
 $$
 \begin{aligned}
 \text{RPI} = \beta_0 &+ \beta_1 \text{dist} + \varepsilon
@@ -221,6 +223,15 @@ ci <- quantile(boot_b1, c(0.025, 0.975))
 p_1 <- summary(bh_lm)$coefficients["dist_km", 4]
 ```
 
+```{r}
+#| fig-cap: "RPI at one randomly sampled point per borehole buffer vs. distance to the borehole. The line and grey band show the distance fit and its 95% CI."
+
+ggplot(sampled_df, aes(dist_km, rpi)) +
+  geom_point() +
+  geom_smooth(method = "lm", formula = y ~ x) +
+  labs(x = "Distance to borehole (km)", y = "RPI")
+```
+
 
 ```{r}
 #| fig-cap: "Bootstrapped distribution of the distance slope. Dashed lines mark the 95% CI, the solid line marks zero."
@@ -230,6 +241,11 @@ ggplot(tibble(slope = boot_b1), aes(slope)) +
   geom_vline(xintercept = ci, linetype = "dashed") +
   geom_vline(xintercept = 0, color = "purple") +
   labs(x = "Change in RPI per km from borehole", y = "Bootstrap samples")
+```
+
+```{r}
+tidy(bh_lm, conf.int = TRUE, conf.level = 0.95) |> 
+  knitr::kable(digits = 3)
 ```
 
 Each additional km from a borehole was associated with a change in RPI of `r beta_1`
@@ -302,6 +318,11 @@ ggplot(tibble(slope = boot_log), aes(slope)) +
   geom_vline(xintercept = ci_log, linetype = "dashed") +
   geom_vline(xintercept = 0, color = "purple") +
   labs(x = "Change in RPI per unit log(km)", y = "Bootstrap samples")
+```
+
+```{r}
+tidy(bh_lm, conf.int = TRUE, conf.level = 0.95) |> 
+  knitr::kable(digits = 3)
 ```
 
 Each one-unit increase in log distance was associated with a change in RPI of 0.06669 (95% CI: -0.01401436 to  0.15234448, p = `r p_log`). The p value is greater than 0.05, indicating that we fail to reject the null hypothesis and lack evidence to conclude that distance to borehole has an effect on RPI.
