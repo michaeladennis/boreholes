@@ -16,7 +16,7 @@ execute:
 ![Kenyan rangeland cattle](kenya_livestock.jpg)
 Image from [ILRI](https://www.ilri.org/news/why-kenyan-rangeland-cattle-need-new-methane-emission-factors)
 
-Kenyan rangelands are vital to regional ecosystems as well as local livelihoods (Soto et al. 2024). Livestock graze the grasslands in different herding patterns, often dictated by resource placement. A key part in this movement is water availability. Boreholes are large wells that provide fresh water to local communitities. Boreholes bring herders and livestock, potentially impacting grassland health (Liao et al., 2017). This analysis aims to assess the potential impact of boreholes on the relative productivity of surrounding grasslands. 
+Kenyan rangelands are vital to regional ecosystems as well as local livelihoods (Soto et al., 2024). Livestock graze the grasslands in different herding patterns, often dictated by resource placement. A key part in this movement is water availability. Boreholes are large wells that provide fresh water to local communities. Boreholes bring herders and livestock, potentially impacting grassland health (Liao et al., 2017). This analysis aims to assess the potential impact of boreholes on the relative productivity of surrounding grasslands. 
 
 
 # Do boreholes have a relationship with the Relative Productivity Index (RPI)?
@@ -25,9 +25,9 @@ Kenyan rangelands are vital to regional ecosystems as well as local livelihoods 
 
 To investigate this relationship, three datasets are necessary:
 
-1. **RPI**: The Relative Productivity Index is a unit of measure for rangeland health. It is the ratio of a grid cell's observed annual gross primary productivity (GPP) to its potential productivity. Potential productivity is the 90th percentile of GPP expected for that cell's climate, soils, and topography in that year, estimated with a model trained across Kenyan and northern Tanzanian rangelands (Lomax et al., 2026). A value near 1 means the land is producing about as much as healthy rangeland and lower values mean something beyond biophysical drivers, such as grazing pressure or degradation, is holding productivity back. The data in this analysis comes from the 2026 Lomax et al. paper and can be accessed on [Zenodo.org](https://zenodo.org/records/21339812).
+1. **RPI**: The Relative Productivity Index is an index for rangeland health. It is the ratio of a grid cell's observed annual gross primary productivity (GPP) to its potential productivity. Potential productivity is the 90th percentile of GPP expected for that cell's climate, soils, and topography in that year, estimated with a model trained across Kenyan and northern Tanzanian rangelands (Lomax et al., 2026). A value near 1 means the land is producing about as much as healthy rangeland and lower values mean something beyond biophysical drivers, such as grazing pressure or degradation, is holding productivity back. The data in this analysis comes from the 2026 Lomax et al. paper and can be accessed on [Zenodo.org](https://zenodo.org/records/21339812).
 
-2. **Boreholes**: Boreholes are wells that have been drilled, typically to increase access to water. Many wells across Africa have been drilled in response to drought and still exist today (Barker, White, and Houston, 1992). Livestock concentrate around wells, which may degrade nearby vegetation. (Ayoub, 1998). The data in this analysis comes from [mWater.co](https://portal.mwater.co/#/entity_views), a data management platform for water, sanitation, and health. 
+2. **Boreholes**: Boreholes are wells that have been drilled, typically to increase access to water. Many wells across Africa have been drilled in response to drought and still exist today (Barker, White, and Houston, 1992). Livestock concentrate around wells, which may degrade nearby vegetation (Ayoub, 1998). The data in this analysis comes from [mWater.co](https://portal.mwater.co/#/entity_views), a data management platform for water, sanitation, and health. 
 
 3. **Kenya Boundary**: The last data component of this analysis comes from the `rnaturalearth` package. I used this package to access an outline of Kenya to crop the other datasets to a set area. This can be accessed by installing the `rnaturalearth` package and using the function `ne_countries()`.
 
@@ -182,14 +182,14 @@ sampled_df <- sampled |>
 
 ## Model fit #1: Distance
 
-Initially, I conducted a single-predictor linear regression. The model attempts to detect if there is a relationship between distance from boreholes to the Relative Productivity Index.
+Initially, I conducted a single-predictor linear regression. The model attempts to detect if there is a relationship between distance from boreholes and the Relative Productivity Index.
 $$
 \begin{aligned}
 \text{RPI} = \beta_0 &+ \beta_1 \text{distance} + \varepsilon
 \end{aligned}
 $$
 
-This model was primarily selected because RPI and distance to borehole are both continous. Distance to borehole acts as the single continuous predictor of RPI. Additionally, true rangeland health likely depends on many geophysical factors that would not fit into the scope of this project, so this model attempts to hone in on the predictor of interest while minimizing complications that may arise due to data inaccessibility.
+This model was primarily selected because RPI and distance to borehole are both continuous. Distance to borehole acts as the single continuous predictor of RPI. Additionally, true rangeland health likely depends on many geophysical factors that would not fit into the scope of this project, so this model attempts to hone in on the predictor of interest while minimizing complications that may arise due to data inaccessibility.
 
 #### Hypotheses
 
@@ -208,7 +208,7 @@ $$
 #### Raw data with CI
 
 ```{r}
-#| fig-cap: "RPI at one randomly sampled point per borehole buffer vs. distance to the borehole. The line and grey band show the distance fit and its 95% CI."
+#| fig-cap: "RPI at one randomly sampled point per borehole buffer vs. distance to the borehole. The line and gray band show the distance fit and its 95% CI."
 
 ggplot(sampled_df, aes(dist_km, rpi)) +
   geom_point() +
@@ -256,20 +256,15 @@ tidy(bh_lm, conf.int = FALSE) |>
 ```
 
 Each additional km from a borehole was associated with a change in RPI of `r beta_1`
-(95% CI: `r ci[1]` to `r ci[2]`). the model for this estimates a p-value for the slope that is greater than 0.05, so we lack evidence and fail to reject the null hypothesis. Additionally, the interval includes 0, indicating that we fai.
+(95% CI: `r ci[1]` to `r ci[2]`). The p-value for the slope (p = `r p_1`) is greater than 0.05, so we lack evidence and fail to reject the null hypothesis.
 
 
-#### Model limitations:
+#### Model limitations
 This model does not account for all possible geophysical factors, like temperature, animal species, population size, ecoregion, etc. It also uses only one point per borehole, and it compares points across very different parts of Kenya. 
 
 ## Model fit #2: Log distance
 
-The first model assumed that RPI changes by the same amount for every additional kilometer
-from a borehole. Grazing pressure likely is not linear with distance. Livestock
-concentrate most heavily near the water, so an effect could be
-strongest close to the borehole and non-linearly decrease with distance. A straight line could
-miss that pattern. To avoid missing this pattern, the second model uses the log of
-distance as the continuous predictor of RPI.
+The first model assumed that RPI changes by the same amount for every additional kilometer from a borehole. Grazing pressure likely is not linear with distance. Livestock concentrate most heavily near the water, so an effect could be strongest close to the borehole and non-linearly decrease with distance. A straight line could miss that pattern. To avoid missing this pattern, the second model uses the log of distance as the continuous predictor of RPI.
 
 $$
 \text{RPI} = \beta_0 + \beta_1 \log(\text{distance}) + \varepsilon
@@ -289,15 +284,13 @@ $$
 - **$H_0$:** RPI does not change with log distance from a borehole.
 - **$H_A$:** RPI changes with log distance from a borehole.
 
-Neighboring cells are spatially autocorrelated, so they are not independent observations. To get uncertainty I estimated the confidence interval with bootstrapping by resampling boreholes together with all of their cells in the 7km buffers.
-
 
 ### Results
 
 #### Raw data with CI
 Here I plotted the raw data with the 95% confidence interval.
 ```{r}
-#| fig-cap: "RPI at one randomly sampled point per borehole buffer vs. distance to the borehole (log scale). The line and grey band show the log-distance fit and its 95% CI."
+#| fig-cap: "RPI at one randomly sampled point per borehole buffer vs. distance to the borehole (log scale). The line and gray band show the log-distance fit and its 95% CI."
 
 ggplot(sampled_df, aes(dist_km, rpi)) +
   geom_point() +
@@ -305,12 +298,11 @@ ggplot(sampled_df, aes(dist_km, rpi)) +
   labs(x = "Distance to borehole (km)", y = "RPI")
 ```
 
-In this plot we can see that the data is scattered, with no notable trend. The data alsoo falls very far outside of our anticipated confidence interval. Despite this, it is still important to bootstrap and fit a model before drawing any conclusions.
+The points are scattered and the fitted curve is nearly flat, suggesting little relationship between distance and RPI. The gray band shows the uncertainty in the fitted curve. To test the relationship formally, I bootstrapped and fit the model.
 
 #### Bootstrap and fit the model
 
-To obtain a confidence interval I randomly sampled points from the original data frame with replacement 1,000 times, refit the model with `log(distance)` each time, and took the 95% confidence interval.
-
+To obtain a confidence interval I randomly sampled points from the original data frame with replacement 1,000 times, refit the model with `log(distance)` as the predictor each time, and took the 95% confidence interval.
 
 ```{r}
 # fit the lm with log()
@@ -340,9 +332,9 @@ ggplot(tibble(slope = boot_log), aes(slope)) +
   labs(x = "Change in RPI per unit log(km)", y = "Bootstrap samples")
 ```
 
-#### Model output:
+#### Model output
 ```{r}
-tidy(log_lm, conf.int = FALSE, ) |> 
+tidy(log_lm, conf.int = FALSE ) |> 
   knitr::kable(digits = 3)
 ```
 
@@ -352,18 +344,34 @@ Each one-unit increase in log distance was associated with a change in RPI of `r
 
 Similar to the first model, this regression does not account for the confounding variables that exist in rangeland ecology. It also uses only one point per borehole, and it compares points across very ecologically different parts of Kenya. Although this model attempts to correct for any steep drops in RPI with distance by using the logarithm, it does not account for other environmental factors that may cause the RPI to change in different areas.
 
+
 ## Discussion
 
+Neither model found evidence that RPI changes with distance from a borehole. In the first linear model, each additional kilometer from a borehole was associated with a change in RPI of `r beta_1` (95% CI: [`r ci[1]`, `r ci[2]`], where p = `r p_1`). The log-distance model, which allows for an effect that is strongest near the watering point and fades with distance, gave the same conclusion (`r log_beta_1`, 95% CI: [`r ci_log[1]`, `r ci_log[2]`], where p = `r p_log`). In both cases the confidence interval includes zero, and the p-value is greater than 0.05, so we fail to reject the null hypothesis. However, the non-significant result does not prove that boreholes have no effect, but the confidence intervals tell us how large an effect could plausibly be. Since most RPI values fall between 0 and 1, these intervals may rule out a large, steady decline in productivity toward boreholes, at least at the scale this analysis can detect. 
+
+## Limitations
+
+Several aspects of the data and methods could affect the results of this analysis and are important to note when interpreting findings:
+
+- **Few observations near boreholes.** Each borehole contributed one randomly sampled point. Because a circle has more area near its edge than its center, few points fell within 1km of a borehole, which is where grazing pressure is potentially at its highest.
+- **Scale.** RPI pixels are roughly 500m across and measure annual productivity. Grazing impacts concentrated in the certain seasons, or within a few hundred meters, may be averaged out.
+- **Mixed water point types.** The dataset includes taps, wells, and other water points, not only boreholes. Many of these are in towns rather than grazing areas, which could change RPI from what is expected of grazing areas.
+- **Mobile herding.** Pastoralists in Kenya move livestock across large areas (Liao et al., 2017), so grazing pressure may not follow a simple pattern of distance from any single water point.
+- **Comparisons across regions.** Each model compares points from very different parts of Kenya. RPI already adjusts for climate, soil, and topography (Lomax et al., 2026), but other regional differences, such as settlement and population density, are not controlled.
+
+Overall, this analysis found no detectable relationship between distance to a water point and rangeland productivity in 2022. The design limitations above mean that this analysis did not detect a large effect, not that there is evidence that boreholes have no impact on rangeland health.
 
 
-## Limitations 
+### Future recommendations
 
-This analysis has several limitations to consider. Firstly, the borehole dataset contains watering points, wells, and boreholes, not solely boreholes. This may impact the outcome of the analysis due to size and water capacity, which is important to note. Another limitation is the use of RPI's 2022 layer. The Lomax paper suggests using a multi-year mean, but I chose to use a single year to account for the gap in RPI data from 2023 onward. Additionally the borehole filtration process removes many of the country's watering points.
+Future studies investigating the relationship between borehole proximity and rangeland health should consider the following:
 
-- using boreholes, watering points, and wells in general rather than just boreholes
-- using rpi.2022 rather than a multi-year mean, as the paper suggests because i want to match borehole data and it was limited once filtering for a buffer
-- did not include all confounders: e.g. accounting for the water table, river/waterway proximity, population
-- spatial autocorrelation
+- **Use every cell in each buffer, grouped by borehole.** This uses far more data, especially close to boreholes, and compares cells only to others around the same borehole, which may remove regional differences between sites.
+- **Filter to boreholes only**, and check that each borehole has no other water source of any type nearby.
+- **Use installation dates.** Comparing RPI before and after a borehole was installed could give stronger evidence of cause and effect than distance alone.
+- **Use a multi-year mean of RPI**, as Lomax et al. (2026) recommend, to reduce year-to-year variation.
+- **Test several buffer sizes** (for example 3, 5, and 7 km) to see whether results depend on that choice.
+- **Include data on potential confounders** such as towns, roads, population density, and livestock numbers.
 
 
 ## References
@@ -378,7 +386,7 @@ This analysis has several limitations to consider. Firstly, the borehole dataset
 ### Data
 1. Lomax, G., Powell, T., Lenton, T., & Cunliffe, A. M. (2026). Relative productivity index data for Kenya and northern Tanzania V2, 2000-2023. Zenodo. https://doi.org/10.5281/zenodo.21339812
 2. mWater. (n.d.). mWater Portal. Retrieved December 8, 2026, from https://portal.mwater.co/
-3. World map data from natural earth [R package rnaturalearth version 1.0.1]. (2023). R-Project.Org. https://doi.org/https://CRAN.R-project.org/package=rnaturalearth
+3. World map data from natural earth [R package rnaturalearth version 1.0.1]. (2023). R-Project.Org. https://CRAN.R-project.org/package=rnaturalearth
 
 
 ### Images
