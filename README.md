@@ -32,8 +32,10 @@ The structure is as follows:
 │   ├── kenya_livestock.jpg
 │   └── rangeland_kenya.webp
 ├── output
-│   ├── rpi_vs_distance.png
-│   └── rpi_vs_distance_norm.png
+│   ├── boot_dist.png
+│   ├── boot_log.png
+│   ├── raw_dist.png
+│   └── raw_log.png
 └── reports
     ├── blog-post.html
     └── blog-post.qmd
