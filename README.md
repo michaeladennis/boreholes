@@ -39,11 +39,11 @@ The structure is as follows:
     └── blog-post.qmd
 ```
 
-The R folder contains the script necessary (`boreholes.qmd`) to perform the analysis including data transformations, model fits, and graph plots. The data/ folder is not tracked because of the size of the data. See the data section below for details regarding access. The docs folder and the `_quarto.yml` file contain the files to create a webpage in for the blog post. The images folder contains .png files used in the README and blog section. The output folder contains the graph outputs from the analysis. The reports folder contains a Quarto file that with the entire analysis and blog post, along with an html file to deploy the web page.
+The R folder contains the script necessary (`boreholes.qmd`) to perform the analysis including data transformations, model fits, and graph plots. The data folder is not tracked because of the size of the data. See the data section below for details regarding access. The docs folder and the `_quarto.yml` file contain the files to create a webpage in for the blog post. The images folder contains .png files used in the README and blog section. The output folder contains the graph outputs from the analysis. The reports folder contains a Quarto file that with the entire analysis and blog post, along with an html file to deploy the web page.
 
 
 ## Data
-The data in this analysis is sData can be accessed as follows:
+The data in this analysis can be accessed as follows:
 
 - [Boreholes](https://www.mwater.co/)
 - [RPI](https://www.sciencedirect.com/science/article/pii/S019005282600060X?fr=RR-2&ref=pdf_download&rr=a4d97cc49d3872d5)
