@@ -1,10 +1,6 @@
 
-# Boreholes
-
-## Data preparation
-libs 
-
 ```{r}
+# Load libraries
 library(terra)
 library(tidyverse)
 library(rnaturalearth)
@@ -12,95 +8,93 @@ library(sf)
 library(dplyr)
 library(tmap)
 library(here)
+library(kableExtra)
+library(broom)
 set.seed(222)
+set_theme(theme_bw())
+
 ```
 
-load data
+##### Load data and filter boreholes to Kenya
 
 ```{r}
-# load rpi raster
-rpi <- rast(here("data", "rpi.tif"))
-
-
-# A single year to uncomplicate
-rpi_2022 <- rpi$rpi.2022
-```
-
-load borehole data
-
-```{r}
-# load borehole data
-boreholes <- read_csv(here("data", "boreholes.csv"))
-
-# river data
-rivers <- read.csv(here("data", "ken_water_lines_dcw.csv")) |>
-  st_as_sf(wkt = "the_geom", crs = 4326)
-rivers_vect <- project(vect(rivers), crs(rpi_2022)) # make vector and match crs
-```
-
-```{r}
-# filter to kenya
-# make geometry
-bh_pts <- st_as_sf(
-  boreholes,
-  coords = c("GPS Location (longitude)", "GPS Location (latitude)"),
-  crs = 4326,
-  remove = FALSE
-)
-
 # use the natural earth package to get a vector of kenya so we can filter boreholes
 kenya <- ne_countries(country = "Kenya", scale = "medium", returnclass = "sf")
 
-# filter to kenya
-bh_kenya <- st_filter(bh_pts, kenya)
+# load rpi raster
+rpi <- rast(here("data", "rpi.tif")) 
+
+# load borehole data
+boreholes <- read_csv(here("data", "boreholes.csv")) |> 
+  filter(!is.na(`GPS Location (longitude)`), !is.na(`GPS Location (latitude)`)) |> 
+  st_as_sf(
+  coords = c("GPS Location (longitude)", "GPS Location (latitude)"), # add the geometry 
+  crs = 4326,
+  remove = FALSE
+) |> 
+  st_filter(kenya) # filter global boreholes to kenya so that we can visualize without encountering a `timeout` error
+
+
 ```
 
-crop
+### RPI:
+
 ```{r}
-# crop to match extents
-rpi_kenya_2022 <- crop(rpi_2022, bh_kenya)
-rivers_kenya <- crop(rivers_vect, bh_kenya)
+# plot the raw RPI data from just one year
+tm_shape(rpi$rpi.2022) +
+  tm_raster(col.scale = tm_scale_continuous(values = "-brewer.blues"), col.legend = tm_legend(
+      title = "RPI",
+      position = tm_pos_out("left"))) +
+  tm_basemap("Esri.WorldGrayCanvas") +
+  tm_title(text = "Relative Productivity Index (RPI) (2022)") + 
+  tm_compass(position = tm_pos_in("left", "bottom")) +
+  tm_scalebar(position = tm_pos_in("right", "bottom"))
+
+```
+
+### Boreholes:
+
+```{r}
+# plot the boreholes (only in Kenya)
+tm_shape(boreholes) +
+  tm_dots(size = 0.25, fill = "darkred") +
+  tm_basemap("Esri.WorldGrayCanvas") +
+  tm_title(text = "Water points (2026)")+ 
+  tm_compass(position = tm_pos_in("right", "bottom")) +
+  tm_scalebar(position = tm_pos_in("right", "top"))
+
 
 ```
 
 
-**test plot delete later**
+## Data preparation
+
+
+### Cleaning
+
 
 ```{r}
-# plot(rpi_2022)
-# plot(rivers_vect)
-# tm_shape(rpi_kenya_2022) +
-#     tm_raster(col.scale = tm_scale("PuBuGn")) +
-# tm_shape(rivers_kenya) +
-#     tm_lines(col = "purple") +
-# tm_shape(bh_kenya) +
-#   tm_circles()
-```
+# -------- filter to 2022 --------
+rpi_2022 <- rpi$rpi.2022
 
+# -------- crop to match extents --------
+rpi_kenya_2022 <- crop(rpi_2022, boreholes)
 
-### make a 7km buffer -> only boreholes that don't have one nearby in a 7 km radius
+# -------- make a 7km buffer --------
+# -> only boreholes that don't have one nearby in a 7 km radius
+near_bh <- st_is_within_distance(boreholes, dist = 7000) # meters
 
-```{r}
-# get everything in 7km radius (only 156 boreholes left with this radius)
-near_bh <- st_is_within_distance(bh_kenya, dist = 7000) # meters
-### This is an object w/ a each row as a bh and a list of the indexes of neighbors (maybe?)
-# 255 boreholes with a distance of 5km
-```
-
-```{r}
 # filter any that may have overlapping buffers
-solo_bh <- bh_kenya[lengths(near_bh) == 1, ] |>
-  mutate(bh_id = `Unique ID`)
-# if there is a point within a borehole's (tbd) km boundary, exclude both
+solo_bh <- boreholes[lengths(near_bh) == 1, ] |>
+  mutate(bh_id = `Unique ID`) # if there is a point within a borehole's 7 km boundary, exclude both
 ```
 
 
-### sample one point within each 7km buffer and find rpi + dist from borehole
+### Sampling
+
 
 ```{r}
-# randomly choose one cell in the ring
-# first get isolate the raster inside of the rings so we can pick from there -> mask
-
+# -------- sample one point within each 7km buffer and find rpi + dist from borehole --------
 buffers <- st_buffer(solo_bh, 7000)
 rpi_rings <- mask(crop(rpi_kenya_2022, vect(buffers)), vect(buffers))
 
@@ -114,126 +108,109 @@ sampled_rpi <- terra::extract(rpi_kenya_2022, vect(sampled))
 sampled$rpi <- sampled_rpi$rpi.2022
 
 sampled$dist_m <- as.numeric(st_distance(sampled, solo_bh, by_element = TRUE))
-```
 
-
-## plot the results **need in blog**
-```{r}
-ggplot(sampled, aes(x = dist_m, rpi)) +
-  geom_point() +
-  labs(x = "Distance to borehole (m)", y = "RPI")
-# save fig
-ggsave(here("output", "rpi_vs_distance.png"), width = 7, height = 5, dpi = 300)
-```
-
-## Fit a model - **need in blog**
-```{r}
-bh_lm <- lm(rpi ~ dist_m, data = sampled)
-summary(bh_lm)
-```
-
-Very unsignificant results
-## normalize RPI with mean within a buffer
-
-```{r}
-# mean RPI of all cells in each buffer
-sampled$rpi_mean <- terra::extract(
-       rpi_kenya_2022,
-       vect(buffers),
-       fun = mean,
-       na.rm = TRUE
-)$rpi.2022
-
-# normalize + distance to own borehole
-sampled <- sampled |>
-       mutate(
-              rpi_demeaned = rpi - rpi_mean,
-              dist_m = as.numeric(st_distance(
-                     sampled,
-                     solo_bh,
-                     by_element = TRUE
-              ))
-       ) |>
-       drop_na(rpi)
-```
-
-### plot and fit a model
-
-```{r}
-# plot and fit
-ggplot(sampled, aes(dist_m / 1000, rpi_demeaned)) +
-  geom_point() +
-  geom_smooth(method = "lm") +
-  labs(x = "Distance to borehole (km)", y = "RPI relative to buffer mean")
-# save figs
-ggsave(
-  here("output", "rpi_vs_distance_norm.png"),
-  width = 7,
-  height = 5,
-  dpi = 300
-)
-
-normalized_bh <- lm(rpi_demeaned ~ dist_m, data = sampled)
-summary(normalized_bh)
-```
-
-
-## now try comparing rpi in each individual borehole to account for any potential regional confounders
-
-```{r}
-# make raster of rpi values in the buffers
-cells <- terra::extract(
-  rpi_kenya_2022,
-  vect(buffers),
-  cells = TRUE,
-  xy = TRUE
-) |>
-  rename(rpi = rpi.2022) |>
-  mutate(bh_id = solo_bh$bh_id[ID]) |>
-  drop_na(rpi)
-```
-
-```{r}
-# compute distance to the borehole for each cell
-cells_sf <- st_as_sf(cells, coords = c("x", "y"), crs = crs(rpi_kenya_2022)) |>
-  st_transform(st_crs(solo_bh))
-
-bh_for_cell <- solo_bh[cells_sf$ID, ]
-cells_df <- cells_sf |> # make a dataframe
-  mutate(
-    dist_km = as.numeric(st_distance(
-      cells_sf,
-      bh_for_cell,
-      by_element = TRUE
-    )) /
-      1000
-  ) |> # compute dist from cell to center using st_dist and convert to km
+# make it a dataframe to plot with
+sampled_df <- sampled |>
   st_drop_geometry() |>
-  filter(dist_km <= 7) |>
-  mutate(
-    band = cut(dist_km, c(0, 1, 3, 7), include.lowest = TRUE) # make distance bands for comparison
-  )
+  drop_na(rpi) |>
+  mutate(dist_km = dist_m / 1000)
 ```
 
-### Fit the models
+## Model fit #1: Distance
+
+
+#### Raw data with CI
 
 ```{r}
-m_lin <- lm(rpi ~ dist_km, data = cells_df)
-m_log <- lm(rpi ~ log(dist_km), data = cells_df)
-m_band <- lm(rpi ~ band, data = cells_df)
+#| fig-cap: "RPI at one randomly sampled point per borehole buffer vs. distance to the borehole. The line and gray band show the distance fit and its 95% CI."
+
+ggplot(sampled_df, aes(dist_km, rpi)) +
+  geom_point() +
+  geom_smooth(method = "lm", formula = y ~ x) +
+  labs(x = "Distance to borehole (km)", y = "RPI")
+ggsave(here("output", "raw_dist.png"))
 ```
+
+#### Bootstrap and fit the model
 
 ```{r}
+# fit the lm()
+bh_lm <- lm(rpi ~ dist_km, data = sampled_df)
 
+boot_b1 <- replicate(1000, {
+  samp <- slice_sample(sampled_df, prop = 1, replace = TRUE)
+  coef(lm(rpi ~ dist_km, data = samp))["dist_km"]
+})
+
+# save beta_1, CI, and p-value
+beta_1  <- round(coef(bh_lm)["dist_km"], digits = 3)
+ci <- round(quantile(boot_b1, c(0.025, 0.975)), digits = 3)
+p_1 <- round(summary(bh_lm)$coefficients["dist_km", 4], digits = 4)
 ```
+
+
 
 ```{r}
-summary(m_lin)
-summary(m_log)
-summary(m_band)
+#| fig-cap: "Bootstrapped distribution of the distance slope. Dashed lines mark the 95% CI, the solid line marks zero."
+
+ggplot(tibble(slope = boot_b1), aes(slope)) +
+  geom_histogram(bins = 40) +
+  geom_vline(xintercept = ci, linetype = "dashed") +
+  geom_vline(xintercept = 0, color = "purple") +
+  labs(x = "Change in RPI per km from borehole", y = "Bootstrap samples")
+ggsave(here("output", "boot_dist.png"))
 
 ```
 
+
+
+## Model fit #2: Log distance
+
+#### Raw data with CI
+```{r}
+#| fig-cap: "RPI at one randomly sampled point per borehole buffer vs. distance to the borehole (log scale). The line and gray band show the log-distance fit and its 95% CI."
+
+ggplot(sampled_df, aes(dist_km, rpi)) +
+  geom_point() +
+  geom_smooth(method = "lm", formula = y ~ log(x)) +
+  labs(x = "Distance to borehole (km)", y = "RPI")
+ggsave(here("output", "raw_log.png"))
+
+```
+
+The points are scattered and the fitted curve is nearly flat, suggesting little relationship between distance and RPI. The gray band shows the uncertainty in the fitted curve. To test the relationship formally, I bootstrapped and fit the model.
+
+#### Bootstrap and fit the model
+
+
+```{r}
+# fit the lm with log()
+log_lm <- lm(rpi ~ log(dist_km), data = sampled_df)
+
+boot_log <- replicate(1000, {
+  samp <- slice_sample(sampled_df, prop = 1, replace = TRUE)
+  coef(lm(rpi ~ log(dist_km), data = samp))["log(dist_km)"]
+})
+
+
+# save the coefficient, p-value, and CI
+log_beta_1 <- round(coef(log_lm)["log(dist_km)"], digits = 3)
+ci_log     <- round(quantile(boot_log, c(0.025, 0.975)), digits = 3)
+p_log      <- round(summary(log_lm)$coefficients["log(dist_km)", 4], digits = 3)
+```
+
+
+```{r}
+#| fig-cap: "Bootstrapped distribution of the log-distance slope. Dashed lines mark the 95% CI, the solid line marks zero."
+
+ggplot(tibble(slope = boot_log), aes(slope)) +
+  geom_histogram(bins = 40) +
+  geom_vline(xintercept = ci_log, linetype = "dashed") +
+  geom_vline(xintercept = 0, color = "purple") +
+  labs(x = "Change in RPI per unit log(km)", y = "Bootstrap samples")
+ggsave(here("output", "boot_log.png"))
+
+```
 
 
 

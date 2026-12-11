@@ -5,7 +5,7 @@ date: today
 categories: [Quarto, R, MEDS, Geospatial]
 citation:
   url: https://michaeladennis.github.io/boreholes/reports/blog-post.html
-image: rangeland_kenya.webp
+image: images/rangeland_kenya.webp
 draft: false
 code-fold: true
 execute:
@@ -13,7 +13,7 @@ execute:
   message: false
 ---
 
-![Kenyan rangeland cattle](kenya_livestock.jpg)
+![Kenyan rangeland cattle](images/kenya_livestock.jpg)
 Image from [ILRI](https://www.ilri.org/news/why-kenyan-rangeland-cattle-need-new-methane-emission-factors)
 
 Kenyan rangelands are vital to regional ecosystems as well as local livelihoods (Soto et al., 2024). Livestock graze the grasslands in different herding patterns, often dictated by resource placement. A key part in this movement is water availability. Boreholes are large wells that provide fresh water to local communities. Boreholes bring herders and livestock, potentially impacting grassland health (Liao et al., 2017). This analysis aims to assess the potential impact of boreholes on the relative productivity of surrounding grasslands. 

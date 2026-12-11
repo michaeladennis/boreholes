@@ -9,17 +9,46 @@ Kenyan rangelands are vital to regional ecosystems as well as local livelihoods 
 
 ## Contents
 This repository contains
-- data
 - figures
 - code to conduct analysis
 - blog post
 
+The structure is as follows:
+
+```
+├── R
+│   └── boreholes.qmd
+├── README.md
+├── _quarto.yml
+├── docs
+│   ├── output
+│   │   ├── rpi_vs_distance.png
+│   │   └── rpi_vs_distance_norm.png
+│   └── reports
+│       ├── blog-post.html
+│       ├── blog-post_files
+│       └── kenya_livestock.jpg
+├── images
+│   ├── kenya_livestock.jpg
+│   └── rangeland_kenya.webp
+├── output
+│   ├── rpi_vs_distance.png
+│   └── rpi_vs_distance_norm.png
+└── reports
+    ├── blog-post.html
+    └── blog-post.qmd
+```
+
+The R folder contains the script necessary (`boreholes.qmd`) to perform the analysis including data transformations, model fits, and graph plots. The data/ folder is not tracked because of the size of the data. See the data section below for details regarding access. The docs folder and the `_quarto.yml` file contain the files to create a webpage in for the blog post. The images folder contains .png files used in the README and blog section. The output folder contains the graph outputs from the analysis. The reports folder contains a Quarto file that with the entire analysis and blog post, along with an html file to deploy the web page.
+
+
 ## Data
 The data in this analysis is sData can be accessed as follows:
+
 - [Boreholes](https://www.mwater.co/)
 - [RPI](https://www.sciencedirect.com/science/article/pii/S019005282600060X?fr=RR-2&ref=pdf_download&rr=a4d97cc49d3872d5)
 - Kenya boundaries can be accessed through the [`rnaturalearth`](https://cran.r-project.org/web/packages/rnaturalearth/vignettes/rnaturalearth.html) package
-**add rivers/water table if they end up making the final cut**
+
 
 ## Authors and current contributors
 [Michaela Dennis](https://github.com/michaeladennis).
